@@ -91,7 +91,9 @@
     <input id="playerName" placeholder="Your name (optional)" />
     <div class="row">
       <button class="blue" id="newCardBtn">New Card</button>
-      <button class="gray" id="drawBtn">Draw Number</button>
+     <button class="gray" id="voiceBtn" type="button">Voice: ON</button>
+ <button class="gray" id="drawBtn">Draw Number</button>
+      
     </div>
     <div class="bar">
       <span id="status">Ready</span>
@@ -128,6 +130,22 @@
     let board = [];
     let marked = new Set(["2-2"]);
     let drawn = new Set();
+let voiceEnabled = true;
+
+function speakNumber(num) {
+  if (!voiceEnabled || !("speechSynthesis" in window)) return;
+  const colLetter =
+    num <= 15 ? "B" :
+    num <= 30 ? "I" :
+    num <= 45 ? "N" :
+    num <= 60 ? "G" : "O";
+
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(`${colLetter} ${num}`);
+  utter.lang = "en-US";
+  utter.rate = 0.95;
+  window.speechSynthesis.speak(utter);
+}
 
     function makeBoard() {
       const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
@@ -191,7 +209,6 @@
       }
       document.getElementById("status").textContent = `Marked: ${marked.size}/25`;
     }
-
     document.getElementById("newCardBtn").onclick = makeBoard;
     document.getElementById("drawBtn").onclick = () => {
       const remaining = [];
@@ -202,9 +219,17 @@
       document.getElementById("lastNum").textContent = `Last: ${num}`;
       document.getElementById("log").textContent = `Drawn numbers: ${Array.from(drawn).join(", ")}`;
       render();
-    };
-
-    if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
+   speakNumber(num);
+};
+ const voiceBtn = document.getElementById("voiceBtn");
+if (voiceBtn) {
+  voiceBtn.onclick = () => {
+    voiceEnabled = !voiceEnabled;
+    voiceBtn.textContent = voiceEnabled ? "Voice: ON" : "Voice: OFF";
+    if (!voiceEnabled && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
       window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
 
