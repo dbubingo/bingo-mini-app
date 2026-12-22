@@ -110,132 +110,185 @@
   </div>
 
   <script>
-    const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
+  const SUPABASE_URL = "https://wqtqwf层次...supabase.co"; // የራስህን URL አቆይ
+  const SUPABASE_ANON_KEY = "YOUR_ANON_KEY"; // የራስህን key አቆይ
 
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
 
-    const ranges = [
-      [1, 15],
-      [16, 30],
-      [31, 45],
-      [46, 60],
-      [61, 75]
-    ];
+  const ranges = [
+    [1, 15],
+    [16, 30],
+    [31, 45],
+    [46, 60],
+    [61, 75]
+  ];
 
-    let board = [];
-    let marked = new Set(["2-2"]);
-    let drawn = new Set();
-let voiceEnabled = true;
+  let board = [];
+  let marked = new Set(["2-2"]);
+  let drawn = new Set();
+  let voiceEnabled = true;
+  let autoTimer = null;
 
-function speakNumber(num) {
-  if (!voiceEnabled || !("speechSynthesis" in window)) return;
+  function speakNumber(num) {
+    if (!voiceEnabled || !("speechSynthesis" in window)) return;
+    try {
+      const colLetter =
+        num <= 15 ? "B" :
+        num <= 30 ? "I" :
+        num <= 45 ? "N" :
+        num <= 60 ? "G" : "O";
 
-  const colLetter =
-  num <= 15 ? "B" :
-  num <= 30 ? "I" :
-  num <= 45 ? "N" :
-  num <= 60 ? "G" : "O";
-
-
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(`${colLetter} ${num}`);
-  utter.lang = "en-US";
-  utter.rate = 0.95;
-  window.speechSynthesis.speak(utter);
-}
-
-    function makeBoard() {
-      const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
-      for (let col = 0; col < 5; col++) {
-        const [min, max] = ranges[col];
-        const pool = [];
-        for (let n = min; n <= max; n++) pool.push(n);
-        for (let i = pool.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [pool[i], pool[j]] = [pool[j], pool[i]];
-        }
-        for (let row = 0; row < 5; row++) {
-          grid[row][col] = (row === 2 && col === 2) ? "FREE" : pool[row];
-        }
-      }
-      board = grid;
-      marked = new Set(["2-2"]);
-      drawn = new Set();
-      document.getElementById("bingoBanner").classList.remove("show");
-      document.getElementById("lastNum").textContent = "Last: -";
-      render();
-    }
-
-    function checkBingo() {
-      for (let i = 0; i < 5; i++) {
-        if ([0,1,2,3,4].every(c => marked.has(`${i}-${c}`))) return true;
-        if ([0,1,2,3,4].every(r => marked.has(`${r}-${i}`))) return true;
-      }
-      if ([0,1,2,3,4].every(i => marked.has(`${i}-${i}`))) return true;
-      if ([0,1,2,3,4].every(i => marked.has(`${i}-${4-i}`))) return true;
-      return false;
-    }
-
-    function render() {
-      const gridEl = document.getElementById("grid");
-      gridEl.innerHTML = "";
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const val = board[r][c];
-          const key = `${r}-${c}`;
-          const btn = document.createElement("button");
-          btn.className = "cell";
-          if (val === "FREE") {
-            btn.classList.add("free", "marked");
-            btn.textContent = "FREE";
-          } else {
-            btn.textContent = val;
-            if (drawn.has(val)) btn.classList.add("drawn");
-            if (marked.has(key)) btn.classList.add("marked");
-            btn.onclick = () => {
-              if (marked.has(key)) marked.delete(key);
-              else marked.add(key);
-              if (checkBingo()) {
-                document.getElementById("bingoBanner").classList.add("show");
-              }
-              render();
-            };
-          }
-          gridEl.appendChild(btn);
-        }
-      }
-      document.getElementById("status").textContent = `Marked: ${marked.size}/25`;
-    }
-    document.getElementById("newCardBtn").onclick = makeBoard;
-    document.getElementById("drawBtn").onclick = () => {
-      const remaining = [];
-      for (let n = 1; n <= 75; n++) if (!drawn.has(n)) remaining.push(n);
-      if (!remaining.length) return;
-      const num = remaining[Math.floor(Math.random() * remaining.length)];
-      drawn.add(num);
-      document.getElementById("lastNum").textContent = `Last: ${num}`;
-      document.getElementById("log").textContent = `Drawn numbers: ${Array.from(drawn).join(", ")}`;
-      render();
-   speakNumber(num);
-};
- const voiceBtn = document.getElementById("voiceBtn");
-if (voiceBtn) {
-  voiceBtn.onclick = () => {
-    voiceEnabled = !voiceEnabled;
-    voiceBtn.textContent = voiceEnabled ? "Voice: ON" : "Voice: OFF";
-    if (!voiceEnabled && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(`${colLetter} ${num}`);
+      utter.lang = "en-US";
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      // Telegram WebView ላይ TTS ቢከለከል ካርዱ እንዳይቆም
     }
-if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
-      window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+
+  function stopAutoDraw() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    const drawBtn = document.getElementById("drawBtn");
+    if (drawBtn) drawBtn.textContent = "Auto Draw";
+  }
+
+  function drawNextNumber() {
+    const remaining = [];
+    for (let n = 1; n <= 75; n++) if (!drawn.has(n)) remaining.push(n);
+    if (!remaining.length) {
+      stopAutoDraw();
+      return;
+    }
+    const num = remaining[Math.floor(Math.random() * remaining.length)];
+    drawn.add(num);
+
+    const lastEl = document.getElementById("lastNum");
+    const logEl = document.getElementById("log");
+    if (lastEl) lastEl.textContent = `Last: ${num}`;
+    if (logEl) logEl.textContent = `Drawn numbers: ${Array.from(drawn).join(", ")}`;
+
+    render();
+    speakNumber(num);
+  }
+
+  function startAutoDraw(intervalMs = 4000) {
+    stopAutoDraw();
+    drawNextNumber();
+    autoTimer = setInterval(drawNextNumber, intervalMs);
+    const drawBtn = document.getElementById("drawBtn");
+    if (drawBtn) drawBtn.textContent = "Stop Auto";
+  }
+
+  function makeBoard() {
+    stopAutoDraw();
+    const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
+    for (let col = 0; col < 5; col++) {
+      const [min, max] = ranges[col];
+      const pool = [];
+      for (let n = min; n <= max; n++) pool.push(n);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      for (let row = 0; row < 5; row++) {
+        grid[row][col] = (row === 2 && col === 2) ? "FREE" : pool[row];
+      }
+    }
+    board = grid;
+    marked = new Set(["2-2"]);
+    drawn = new Set();
+
+    const banner = document.getElementById("bingoBanner");
+    const lastEl = document.getElementById("lastNum");
+    if (banner) banner.classList.remove("show");
+    if (lastEl) lastEl.textContent = "Last: -";
+    render();
+  }
+
+  function checkBingo() {
+    for (let i = 0; i < 5; i++) {
+      if ([0,1,2,3,4].every(c => marked.has(`${i}-${c}`))) return true;
+      if ([0,1,2,3,4].every(r => marked.has(`${r}-${i}`))) return true;
+    }
+    if ([0,1,2,3,4].every(i => marked.has(`${i}-${i}`))) return true;
+    if ([0,1,2,3,4].every(i => marked.has(`${i}-${4-i}`))) return true;
+    return false;
+  }
+
+  function render() {
+    const gridEl = document.getElementById("grid");
+    if (!gridEl) return;
+    gridEl.innerHTML = "";
+
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const val = board[r][c];
+        const key = `${r}-${c}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cell";
+        if (val === "FREE") {
+          btn.classList.add("free", "marked");
+          btn.textContent = "FREE";
+        } else {
+          btn.textContent = val;
+          if (drawn.has(val)) btn.classList.add("drawn");
+          if (marked.has(key)) btn.classList.add("marked");
+          btn.onclick = () => {
+            if (marked.has(key)) marked.delete(key);
+            else marked.add(key);
+            if (checkBingo()) {
+              const banner = document.getElementById("bingoBanner");
+              if (banner) banner.classList.add("show");
+            }
+            render();
+          };
+        }
+        gridEl.appendChild(btn);
+      }
     }
 
-    makeBoard();
-  </script>
-</body>
+    const statusEl = document.getElementById("status");
+    if (statusEl) statusEl.textContent = `Marked: ${marked.size}/25`;
+  }
+
+  const newCardBtn = document.getElementById("newCardBtn");
+  if (newCardBtn) newCardBtn.onclick = makeBoard;
+
+  const drawBtn = document.getElementById("drawBtn");
+  if (drawBtn) {
+    drawBtn.textContent = "Auto Draw";
+    drawBtn.onclick = () => {
+      if (autoTimer) stopAutoDraw();
+      else startAutoDraw(4000);
+    };
+  }
+
+  const voiceBtn = document.getElementById("voiceBtn");
+  if (voiceBtn) {
+    voiceBtn.onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = voiceEnabled ? "Voice: ON" : "Voice: OFF";
+      if (!voiceEnabled && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    };
+  }
+
+  if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
+    try { window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) {}
+  }
+
+  makeBoard();
+</script>
+
 </html>
