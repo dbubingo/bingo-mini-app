@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DBU Bingo 5x5 (Pick 1-200)</title>
+  <title>DBU Bingo 5x5 (Card 1-200)</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     body {
@@ -54,6 +54,17 @@
       margin-bottom: 10px;
       font-size: 16px;
       font-weight: 700;
+    }
+    .drawn-strip {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      min-height: 20px;
+      word-break: break-word;
     }
     .win-banner {
       background: #14532d;
@@ -134,16 +145,16 @@
       padding: 14px;
       margin-top: 12px;
     }
-    .picker-grid {
+    .card-picker-grid {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
       gap: 5px;
-      max-height: 260px;
+      max-height: 240px;
       overflow-y: auto;
       padding-right: 2px;
       margin: 10px 0 12px;
     }
-    .pick-btn {
+    .card-btn {
       padding: 7px 2px;
       margin: 0;
       font-size: 12px;
@@ -151,7 +162,7 @@
       border: 1px solid #334155;
       color: #e2e8f0;
     }
-    .pick-btn.selected {
+    .card-btn.selected {
       background: #16a34a;
       border-color: #22c55e;
       color: #fff;
@@ -219,7 +230,7 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>DBU Bingo 5x5 (Pick 1–200)</h1>
+    <h1>DBU Bingo 5x5 (Card 1–200)</h1>
 
     <div class="wallet-bar">
       <div>
@@ -229,14 +240,15 @@
       <button id="refreshBtn" type="button" style="width:auto;margin:0;">Refresh / አድስ</button>
     </div>
 
-    <div class="timer-box" id="pickTimerBox">የመምረጫ ጊዜ፡ 35s</div>
+    <div class="timer-box" id="pickTimerBox">የካርድ መምረጫ ጊዜ፡ 35s</div>
     <div class="draw-box" id="lastDraw">Last Draw: -</div>
+    <div class="drawn-strip" id="drawnHistory">የወጡ ቁጥሮች፡ -</div>
     <div class="win-banner" id="winBanner"></div>
 
     <div id="bingoGrid" class="grid"></div>
 
     <div class="row">
-      <button id="newCardBtn" type="button">Random Card (1–200)</button>
+      <button id="randomCardBtn" type="button">Random Card (1–200)</button>
       <button id="voiceBtn" type="button">Voice: ON</button>
     </div>
     <div class="row">
@@ -245,14 +257,10 @@
     </div>
 
     <div class="card-box">
-      <h3>የራስህን ካርድ ምረጥ (24 ቁጥሮች ከ1–200)</h3>
-      <div class="hint" id="pickCountText">Selected: 0 / 24 (መሃሉ FREE ነው)</div>
-      <div id="pickerGrid" class="picker-grid"></div>
-      <div class="row">
-        <button id="autoPickBtn" type="button" class="secondary">Auto Pick 24</button>
-        <button id="clearPickBtn" type="button" class="secondary">Clear</button>
-      </div>
-      <button id="applyCustomCardBtn" type="button">Use Custom Card</button>
+      <h3>1 ካርድ ብቻ ምረጥ (ካርድ #1 – #200)</h3>
+      <div class="hint" id="selectedCardHint">የተመረጠ ካርድ፡ #1 (መሃሉ FREE ነው)</div>
+      <div id="cardPickerGrid" class="card-picker-grid"></div>
+      <button id="lockCardBtn" type="button">በዚህ ካርድ ጨዋታ ጀምር</button>
       <div id="pickerStatus" class="status-box"></div>
     </div>
 
@@ -298,17 +306,19 @@
       tg.expand();
     }
 
+    const MAX_CARD = 200;
     const MAX_NUMBER = 200;
     const PICK_SECONDS = 35;
+
     let voiceEnabled = true;
     let autoTimer = null;
     let pickTimer = null;
     let remainingPickSeconds = PICK_SECONDS;
     let roundStarted = false;
     let roundLocked = false;
+    let selectedCardId = 1;
     let currentCardNums = [];
     const drawnPool = [];
-    const selectedNumbers = new Set();
 
     function getUserId() {
       const inputVal = document.getElementById("userIdInput").value.trim();
@@ -317,6 +327,28 @@
         return String(tg.initDataUnsafe.user.id);
       }
       return "guest";
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function getCardNumbers(cardId) {
+      const rand = mulberry32(cardId * 7919 + 104729);
+      const pool = [];
+      for (let n = 1; n <= MAX_NUMBER; n++) pool.push(n);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, 24);
     }
 
     function playDrawBeep() {
@@ -373,11 +405,11 @@
     }
 
     function setGameControlsDisabled(disabled) {
-      ["newCardBtn", "autoDrawBtn", "autoPickBtn", "clearPickBtn", "applyCustomCardBtn"].forEach((id) => {
+      ["randomCardBtn", "autoDrawBtn", "lockCardBtn"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.disabled = disabled;
       });
-      document.querySelectorAll("#pickerGrid .pick-btn").forEach((btn) => {
+      document.querySelectorAll("#cardPickerGrid .card-btn").forEach((btn) => {
         btn.disabled = disabled;
       });
     }
@@ -408,31 +440,16 @@
       }
     }
 
-    function fillRemainingAutoPicks() {
-      const pool = [];
-      for (let n = 1; n <= MAX_NUMBER; n++) {
-        if (!selectedNumbers.has(n)) pool.push(n);
-      }
-      pool.sort(() => Math.random() - 0.5);
-      while (selectedNumbers.size < 24 && pool.length > 0) {
-        selectedNumbers.add(pool.pop());
-      }
-      updatePickerUI();
-    }
-
-    function lockCardAndStartGame(autoFilled) {
+    function lockCardAndStartGame(timedOut) {
       if (roundLocked) return;
       stopPickTimer();
-      if (selectedNumbers.size < 24) {
-        fillRemainingAutoPicks();
-      }
-      renderCardFromNumbers(Array.from(selectedNumbers), false);
+      renderCard(selectedCardId, false);
       const box = document.getElementById("pickerStatus");
-      box.textContent = autoFilled
-        ? "35 ሰከንድ አልቋል — የቀሩ ቁጥሮች በራስ-ሰር ተሞልተው ጨዋታው ተጀምሯል።"
-        : "ካርድህ ተዘጋጅቷል — ጨዋታው ተጀምሯል።";
+      box.textContent = timedOut
+        ? `35 ሰከንድ አልቋል — ካርድ #${selectedCardId} ተመርጦ ጨዋታው ተጀምሯል።`
+        : `ካርድ #${selectedCardId} ተቆልፏል — የሚወጡትን ቁጥሮች እየደረደርክ ነው።`;
       box.className = "status-box ok";
-      document.getElementById("pickTimerBox").textContent = "ጨዋታው በራስ-ሰር ጀምሯል";
+      document.getElementById("pickTimerBox").textContent = `ካርድ #${selectedCardId} — ጨዋታው በሂደት ላይ ነው`;
       startAutoDrawLoop();
     }
 
@@ -442,7 +459,7 @@
       roundStarted = false;
       remainingPickSeconds = PICK_SECONDS;
       const timerBox = document.getElementById("pickTimerBox");
-      timerBox.textContent = `የመምረጫ ጊዜ፡ ${remainingPickSeconds}s`;
+      timerBox.textContent = `የካርድ መምረጫ ጊዜ፡ ${remainingPickSeconds}s`;
 
       pickTimer = setInterval(() => {
         if (roundLocked) {
@@ -451,7 +468,7 @@
         }
         remainingPickSeconds -= 1;
         if (remainingPickSeconds > 0) {
-          timerBox.textContent = `የመምረጫ ጊዜ፡ ${remainingPickSeconds}s`;
+          timerBox.textContent = `የካርድ መምረጫ ጊዜ፡ ${remainingPickSeconds}s`;
         } else {
           timerBox.textContent = "ጊዜ አልቋል — ጨዋታው እየጀመረ ነው...";
           lockCardAndStartGame(true);
@@ -515,15 +532,16 @@
       const banner = document.getElementById("winBanner");
       banner.textContent = `🎉 እንኳን ደስ አለህ! ${summary}`;
       banner.classList.add("show");
-      document.getElementById("pickTimerBox").textContent = "ዙሩ ተጠናቋል (Winner Locked)";
+      document.getElementById("pickTimerBox").textContent = `ዙሩ ተጠናቋል — አሸናፊ ካርድ #${selectedCardId}`;
 
       const userId = getUserId();
       document.getElementById("winnerMeta").innerHTML =
         `አሸናፊ User ID: <strong>${userId}</strong><br/>` +
+        `ካርድ ቁጥር: <strong>#${selectedCardId}</strong><br/>` +
         `ንድፍ: <strong>${winInfo.labels.join(" + ")}</strong><br/>` +
         `የወጡ ቁጥሮች: <strong>${drawnPool.length}/${MAX_NUMBER}</strong>`;
       document.getElementById("winnerCardNums").textContent =
-        `የአሸናፊው ካርድ (24 ቁጥሮች + FREE): ${currentCardNums.join(", ")}`;
+        `የካርድ #${selectedCardId} ቁጥሮች: ${currentCardNums.join(", ")}`;
 
       document.getElementById("winnerModal").classList.add("show");
       playCelebrationChime();
@@ -533,9 +551,7 @@
     function evaluateWin() {
       if (roundLocked) return;
       const winInfo = findWinningPatterns();
-      if (winInfo) {
-        stopGameAndCelebrate(winInfo);
-      }
+      if (winInfo) stopGameAndCelebrate(winInfo);
     }
 
     function resetRoundUI() {
@@ -543,15 +559,27 @@
       drawnPool.length = 0;
       setGameControlsDisabled(false);
       document.getElementById("lastDraw").textContent = "Last Draw: -";
+      document.getElementById("drawnHistory").textContent = "የወጡ ቁጥሮች፡ -";
       const banner = document.getElementById("winBanner");
       banner.textContent = "";
       banner.classList.remove("show");
       document.getElementById("winnerModal").classList.remove("show");
     }
 
-    function renderCardFromNumbers(nums24, restartTimer = true) {
-      currentCardNums = nums24.slice(0, 24);
+    function updateCardPickerUI() {
+      document.getElementById("selectedCardHint").textContent =
+        `የተመረጠ ካርድ፡ #${selectedCardId} (መሃሉ FREE ነው)`;
+      document.querySelectorAll("#cardPickerGrid .card-btn").forEach((btn) => {
+        btn.classList.toggle("selected", Number(btn.dataset.card) === selectedCardId);
+      });
+    }
+
+    function renderCard(cardId, restartTimer = true) {
+      selectedCardId = cardId;
+      currentCardNums = getCardNumbers(cardId);
+      updateCardPickerUI();
       resetRoundUI();
+
       const grid = document.getElementById("bingoGrid");
       grid.innerHTML = "";
       let idx = 0;
@@ -580,16 +608,22 @@
       if (restartTimer) startPickCountdown();
     }
 
-    function generateRandomCard() {
-      if (roundLocked) return;
-      const pool = [];
-      for (let n = 1; n <= MAX_NUMBER; n++) pool.push(n);
-      pool.sort(() => Math.random() - 0.5);
-      const picked = pool.slice(0, 24);
-      selectedNumbers.clear();
-      picked.forEach((n) => selectedNumbers.add(n));
-      updatePickerUI();
-      renderCardFromNumbers(picked, true);
+    function buildCardPickerGrid() {
+      const picker = document.getElementById("cardPickerGrid");
+      picker.innerHTML = "";
+      for (let id = 1; id <= MAX_CARD; id++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card-btn";
+        btn.dataset.card = String(id);
+        btn.textContent = String(id);
+        btn.onclick = () => {
+          if (roundLocked || roundStarted) return;
+          renderCard(id, false);
+        };
+        picker.appendChild(btn);
+      }
+      updateCardPickerUI();
     }
 
     function autoMarkDrawnNumber(num) {
@@ -598,48 +632,6 @@
         target.classList.add("marked");
       }
       evaluateWin();
-    }
-
-    function updatePickerUI() {
-      document.getElementById("pickCountText").textContent =
-        `Selected: ${selectedNumbers.size} / 24 (መሃሉ FREE ነው)`;
-      document.querySelectorAll("#pickerGrid .pick-btn").forEach((btn) => {
-        const n = Number(btn.dataset.num);
-        btn.classList.toggle("selected", selectedNumbers.has(n));
-      });
-    }
-
-    function buildPickerGrid() {
-      const picker = document.getElementById("pickerGrid");
-      picker.innerHTML = "";
-      for (let n = 1; n <= MAX_NUMBER; n++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "pick-btn";
-        btn.dataset.num = String(n);
-        btn.textContent = String(n);
-        btn.onclick = () => {
-          if (roundLocked) return;
-          const box = document.getElementById("pickerStatus");
-          box.className = "status-box";
-          if (selectedNumbers.has(n)) {
-            selectedNumbers.delete(n);
-          } else {
-            if (selectedNumbers.size >= 24) {
-              box.textContent = "24 ቁጥሮች ብቻ መምረጥ ትችላለህ።";
-              box.className = "status-box err";
-              return;
-            }
-            selectedNumbers.add(n);
-          }
-          updatePickerUI();
-          if (selectedNumbers.size === 24 && !roundStarted) {
-            lockCardAndStartGame(false);
-          }
-        };
-        picker.appendChild(btn);
-      }
-      updatePickerUI();
     }
 
     function drawNumber() {
@@ -654,6 +646,7 @@
       const letter = num <= 40 ? "B" : num <= 80 ? "I" : num <= 120 ? "N" : num <= 160 ? "G" : "O";
       const label = `${letter}-${num}`;
       document.getElementById("lastDraw").textContent = `Last Draw: ${label} (${drawnPool.length}/${MAX_NUMBER})`;
+      document.getElementById("drawnHistory").textContent = `የወጡ ቁጥሮች፡ ${drawnPool.join(", ")}`;
       speak(label);
       autoMarkDrawnNumber(num);
       return label;
@@ -681,15 +674,16 @@
 
     function resetToNewRound() {
       stopAutoDraw();
-      resetRoundUI();
-      document.querySelectorAll("#bingoGrid .cell").forEach((cell) => {
-        cell.classList.remove("winner-cell");
-        if (!cell.dataset.free) cell.classList.remove("marked");
-      });
-      startPickCountdown();
+      renderCard(selectedCardId, true);
+      document.getElementById("pickerStatus").className = "status-box";
     }
 
-    document.getElementById("newCardBtn").onclick = generateRandomCard;
+    document.getElementById("randomCardBtn").onclick = () => {
+      if (roundLocked) return;
+      const randCard = Math.floor(Math.random() * MAX_CARD) + 1;
+      renderCard(randCard, true);
+    };
+    document.getElementById("lockCardBtn").onclick = () => lockCardAndStartGame(false);
     document.getElementById("refreshBtn").onclick = loadBalance;
     document.getElementById("voiceBtn").onclick = (e) => {
       voiceEnabled = !voiceEnabled;
@@ -708,36 +702,6 @@
 
     document.getElementById("resetGameBtn").onclick = resetToNewRound;
     document.getElementById("modalResetBtn").onclick = resetToNewRound;
-
-    document.getElementById("autoPickBtn").onclick = () => {
-      if (roundLocked) return;
-      const pool = [];
-      for (let n = 1; n <= MAX_NUMBER; n++) pool.push(n);
-      pool.sort(() => Math.random() - 0.5);
-      selectedNumbers.clear();
-      pool.slice(0, 24).forEach((n) => selectedNumbers.add(n));
-      updatePickerUI();
-      lockCardAndStartGame(false);
-    };
-
-    document.getElementById("clearPickBtn").onclick = () => {
-      if (roundLocked) return;
-      selectedNumbers.clear();
-      updatePickerUI();
-      document.getElementById("pickerStatus").className = "status-box";
-      startPickCountdown();
-    };
-
-    document.getElementById("applyCustomCardBtn").onclick = () => {
-      if (roundLocked) return;
-      const box = document.getElementById("pickerStatus");
-      if (selectedNumbers.size !== 24) {
-        box.textContent = `እባክህ በትክክል 24 ቁጥሮች ምረጥ (አሁን ${selectedNumbers.size} መርጠሃል)።`;
-        box.className = "status-box err";
-        return;
-      }
-      lockCardAndStartGame(false);
-    };
 
     const form = document.getElementById("telebirrForm");
     const submitBtn = document.getElementById("submitDepositBtn");
@@ -791,8 +755,8 @@
       document.getElementById("userIdInput").value = String(tg.initDataUnsafe.user.id);
     }
 
-    buildPickerGrid();
-    renderCardFromNumbers(Array.from({ length: 24 }, (_, i) => i + 1), true);
+    buildCardPickerGrid();
+    renderCard(1, true);
     loadBalance();
   </script>
 </body>
