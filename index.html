@@ -315,11 +315,35 @@
       return "guest";
     }
 
+    function playDrawBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.18);
+      } catch (_) {}
+    }
+
     function speak(label) {
-      if (!voiceEnabled || !("speechSynthesis" in window)) return;
-      const utter = new SpeechSynthesisUtterance(label);
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
+      if (!voiceEnabled) return;
+      playDrawBeep();
+      try {
+        if (!("speechSynthesis" in window)) return;
+        const utter = new SpeechSynthesisUtterance(label);
+        utter.lang = "en-US";
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
     }
 
     function playCelebrationChime() {
@@ -480,291 +504,4 @@
 
       const cells = Array.from(document.querySelectorAll("#bingoGrid .cell"));
       winInfo.winningIndices.forEach((i) => {
-        if (cells[i]) cells[i].classList.add("winner-cell");
-      });
-
-      const summary = `BINGO! ጨዋታው ቆሟል — ${winInfo.labels.join(" + ")}`;
-      const banner = document.getElementById("winBanner");
-      banner.textContent = `🎉 እንኳን ደስ አለህ! ${summary}`;
-      banner.classList.add("show");
-      document.getElementById("pickTimerBox").textContent = "ዙሩ ተጠናቋል (Winner Locked)";
-
-      const userId = getUserId();
-      document.getElementById("winnerMeta").innerHTML =
-        `አሸናፊ User ID: <strong>${userId}</strong><br/>` +
-        `ንድፍ: <strong>${winInfo.labels.join(" + ")}</strong><br/>` +
-        `የወጡ ቁጥሮች: <strong>${drawnPool.length}/60</strong>`;
-      document.getElementById("winnerCardNums").textContent =
-        `የአሸናፊው ካርድ (24 ቁጥሮች + FREE): ${currentCardNums.join(", ")}`;
-
-      document.getElementById("winnerModal").classList.add("show");
-      playCelebrationChime();
-      speak("Bingo! Congratulations!");
-    }
-
-    function evaluateWin() {
-      if (roundLocked) return;
-      const winInfo = findWinningPatterns();
-      if (winInfo) {
-        stopGameAndCelebrate(winInfo);
-      }
-    }
-
-    function resetRoundUI() {
-      roundLocked = false;
-      drawnPool.length = 0;
-      setGameControlsDisabled(false);
-      document.getElementById("lastDraw").textContent = "Last Draw: -";
-      const banner = document.getElementById("winBanner");
-      banner.textContent = "";
-      banner.classList.remove("show");
-      document.getElementById("winnerModal").classList.remove("show");
-    }
-
-    function renderCardFromNumbers(nums24, restartTimer = true) {
-      currentCardNums = nums24.slice(0, 24);
-      resetRoundUI();
-      const grid = document.getElementById("bingoGrid");
-      grid.innerHTML = "";
-      let idx = 0;
-
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const cell = document.createElement("div");
-          cell.className = "cell";
-          if (r === 2 && c === 2) {
-            cell.textContent = "FREE";
-            cell.dataset.free = "1";
-            cell.classList.add("free", "marked");
-          } else {
-            const val = currentCardNums[idx++];
-            cell.textContent = String(val);
-            cell.dataset.num = String(val);
-            cell.onclick = () => {
-              if (roundLocked) return;
-              cell.classList.toggle("marked");
-              evaluateWin();
-            };
-          }
-          grid.appendChild(cell);
-        }
-      }
-      if (restartTimer) startPickCountdown();
-    }
-
-    function generateRandomCard() {
-      if (roundLocked) return;
-      const pool = [];
-      for (let n = 1; n <= 60; n++) pool.push(n);
-      pool.sort(() => Math.random() - 0.5);
-      const picked = pool.slice(0, 24);
-      selectedNumbers.clear();
-      picked.forEach((n) => selectedNumbers.add(n));
-      updatePickerUI();
-      renderCardFromNumbers(picked, true);
-    }
-
-    function autoMarkDrawnNumber(num) {
-      const target = document.querySelector(`#bingoGrid .cell[data-num="${num}"]`);
-      if (target && !target.classList.contains("marked")) {
-        target.classList.add("marked");
-      }
-      evaluateWin();
-    }
-
-    function updatePickerUI() {
-      document.getElementById("pickCountText").textContent =
-        `Selected: ${selectedNumbers.size} / 24 (መሃሉ FREE ነው)`;
-      document.querySelectorAll(".pick-btn").forEach((btn) => {
-        const n = Number(btn.dataset.num);
-        btn.classList.toggle("selected", selectedNumbers.has(n));
-      });
-    }
-
-    function buildPickerGrid() {
-      const picker = document.getElementById("pickerGrid");
-      picker.innerHTML = "";
-      for (let n = 1; n <= 60; n++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "pick-btn";
-        btn.dataset.num = String(n);
-        btn.textContent = String(n);
-        btn.onclick = () => {
-          if (roundLocked) return;
-          const box = document.getElementById("pickerStatus");
-          box.className = "status-box";
-          if (selectedNumbers.has(n)) {
-            selectedNumbers.delete(n);
-          } else {
-            if (selectedNumbers.size >= 24) {
-              box.textContent = "24 ቁጥሮች ብቻ መምረጥ ትችላለህ።";
-              box.className = "status-box err";
-              return;
-            }
-            selectedNumbers.add(n);
-          }
-          updatePickerUI();
-          if (selectedNumbers.size === 24 && !roundStarted) {
-            lockCardAndStartGame(false);
-          }
-        };
-        picker.appendChild(btn);
-      }
-      updatePickerUI();
-    }
-
-    function drawNumber() {
-      if (roundLocked) return null;
-      if (drawnPool.length >= 60) drawnPool.length = 0;
-      let num;
-      do {
-        num = Math.floor(Math.random() * 60) + 1;
-      } while (drawnPool.includes(num));
-      drawnPool.push(num);
-
-      const letter = num <= 12 ? "B" : num <= 24 ? "I" : num <= 36 ? "N" : num <= 48 ? "G" : "O";
-      const label = `${letter}-${num}`;
-      document.getElementById("lastDraw").textContent = `Last Draw: ${label} (${drawnPool.length}/60)`;
-      speak(label);
-      autoMarkDrawnNumber(num);
-      return label;
-    }
-
-    function showStatus(msg, ok) {
-      const statusBox = document.getElementById("depositStatus");
-      statusBox.textContent = msg;
-      statusBox.className = "status-box " + (ok ? "ok" : "err");
-    }
-
-    async function loadBalance() {
-      const userId = getUserId();
-      try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/deposits?user_id=eq.${encodeURIComponent(userId)}&status=eq.approved&select=amount`,
-          { headers: sbHeaders }
-        );
-        if (!res.ok) return;
-        const rows = await res.json();
-        const total = rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-        document.getElementById("balanceText").textContent = `${total} ETB`;
-      } catch (_) {}
-    }
-
-    function resetToNewRound() {
-      stopAutoDraw();
-      resetRoundUI();
-      document.querySelectorAll("#bingoGrid .cell").forEach((cell) => {
-        cell.classList.remove("winner-cell");
-        if (!cell.dataset.free) cell.classList.remove("marked");
-      });
-      startPickCountdown();
-    }
-
-    document.getElementById("newCardBtn").onclick = generateRandomCard;
-    document.getElementById("refreshBtn").onclick = loadBalance;
-    document.getElementById("voiceBtn").onclick = (e) => {
-      voiceEnabled = !voiceEnabled;
-      e.target.textContent = `Voice: ${voiceEnabled ? "ON" : "OFF"}`;
-    };
-    document.getElementById("autoDrawBtn").onclick = () => {
-      if (roundLocked) return;
-      if (autoTimer) {
-        stopAutoDraw();
-      } else {
-        stopPickTimer();
-        startAutoDrawLoop();
-      }
-    };
-
-    document.getElementById("resetGameBtn").onclick = resetToNewRound;
-    document.getElementById("modalResetBtn").onclick = resetToNewRound;
-
-    document.getElementById("autoPickBtn").onclick = () => {
-      if (roundLocked) return;
-      const pool = [];
-      for (let n = 1; n <= 60; n++) pool.push(n);
-      pool.sort(() => Math.random() - 0.5);
-      selectedNumbers.clear();
-      pool.slice(0, 24).forEach((n) => selectedNumbers.add(n));
-      updatePickerUI();
-      lockCardAndStartGame(false);
-    };
-
-    document.getElementById("clearPickBtn").onclick = () => {
-      if (roundLocked) return;
-      selectedNumbers.clear();
-      updatePickerUI();
-      document.getElementById("pickerStatus").className = "status-box";
-      startPickCountdown();
-    };
-
-    document.getElementById("applyCustomCardBtn").onclick = () => {
-      if (roundLocked) return;
-      const box = document.getElementById("pickerStatus");
-      if (selectedNumbers.size !== 24) {
-        box.textContent = `እባክህ በትክክል 24 ቁጥሮች ምረጥ (አሁን ${selectedNumbers.size} መርጠሃል)።`;
-        box.className = "status-box err";
-        return;
-      }
-      lockCardAndStartGame(false);
-    };
-
-    const form = document.getElementById("telebirrForm");
-    const submitBtn = document.getElementById("submitDepositBtn");
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const userId = getUserId();
-      const amount = Number(document.getElementById("amountInput").value);
-      const txId = document.getElementById("txInput").value.trim();
-
-      if (!amount || amount <= 0 || !txId) {
-        showStatus("Please enter a valid amount and transaction ID.", false);
-        return;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting...";
-
-      try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/deposits`, {
-          method: "POST",
-          headers: { ...sbHeaders, "Prefer": "return=representation" },
-          body: JSON.stringify([{
-            user_id: userId,
-            amount: amount,
-            tx_id: txId,
-            status: "pending"
-          }])
-        });
-
-        const data = await res.json().catch(() => null);
-        if (!res.ok) {
-          throw new Error((data && data.message) || `HTTP ${res.status}`);
-        }
-
-        showStatus(`Deposit saved (status: pending). TX: ${txId}`, true);
-        form.reset();
-        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
-          document.getElementById("userIdInput").value = String(tg.initDataUnsafe.user.id);
-        }
-        loadBalance();
-      } catch (err) {
-        showStatus(`Failed to save deposit: ${err.message}`, false);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Submit Deposit";
-      }
-    });
-
-    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
-      document.getElementById("userIdInput").value = String(tg.initDataUnsafe.user.id);
-    }
-
-    buildPickerGrid();
-    renderCardFromNumbers(Array.from({ length: 24 }, (_, i) => i + 1), true);
-    loadBalance();
-  </script>
-</body>
-</html>
+        if (cells[i])
