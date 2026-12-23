@@ -107,17 +107,44 @@
       background: var(--bg);
       padding: 10px 12px;
       border-radius: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       font-size: 13px;
     }
-    .history-bar {
+    .board-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 86px;
+      gap: 8px;
+      align-items: start;
+      margin-bottom: 12px;
+    }
+    .history-side {
       background: var(--bg);
-      padding: 8px 12px;
-      border-radius: 10px;
-      margin-bottom: 10px;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 6px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .history-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
       font-size: 12px;
-      color: #cbd5e1;
-      min-height: 34px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .history-chip {
+      background: var(--panel-2);
+      color: #fde047;
+      padding: 5px 4px;
+      border-radius: 7px;
     }
     .bingo-head {
       display: grid;
@@ -140,7 +167,6 @@
     .cards-wrap {
       display: grid;
       gap: 12px;
-      margin-bottom: 12px;
     }
     .card-box {
       background: var(--bg);
@@ -270,17 +296,25 @@
       <div>Timer: <strong id="timerText">30s</strong></div>
       <div>Cartelas: <strong id="activeCartelasLabel">0/2</strong></div>
     </div>
-    <div class="history-bar" id="calledHistory">Called History: -</div>
 
-    <div class="bingo-head">
-      <div class="b">B</div><div class="i">I</div><div class="n">N</div><div class="g">G</div><div class="o">O</div>
+    <div class="board-layout">
+      <div class="board-main">
+        <div class="bingo-head">
+          <div class="b">B</div><div class="i">I</div><div class="n">N</div><div class="g">G</div><div class="o">O</div>
+        </div>
+        <div id="cardsWrap" class="cards-wrap"></div>
+      </div>
+      <aside class="history-side">
+        <div class="history-title">History</div>
+        <div class="history-list" id="calledHistory">-</div>
+      </aside>
     </div>
-    <div id="cardsWrap" class="cards-wrap"></div>
 
     <div class="row-2">
       <button type="button" id="voiceBtn">Voice: ON</button>
-      <button type="button" class="btn-warn" id="autoDrawBtn">Auto Draw</button>
+      <button type="button" id="drawOneBtn">Draw 1</button>
     </div>
+    <button type="button" class="btn-warn" id="autoDrawBtn" style="width:100%;margin-bottom:8px;">Auto Draw</button>
     <button type="button" class="btn-danger" id="newRoundBtn" style="width:100%;">New Round (Reset)</button>
     <div id="gameStatus" class="status"></div>
   </div>
@@ -407,11 +441,15 @@
       const el = document.getElementById("calledHistory");
       if (!el) return;
       if (roundState.calledNumbers.length === 0) {
-        el.textContent = "Called History: -";
+        el.textContent = "-";
         return;
       }
-      const items = roundState.calledNumbers.slice(-12).map((n) => `${getBingoLetter(n)}-${n}`);
-      el.textContent = `Called History: ${items.join(", ")}`;
+      const items = roundState.calledNumbers
+        .slice()
+        .reverse()
+        .slice(0, 20)
+        .map((n) => `<div class="history-chip">${getBingoLetter(n)}-${n}</div>`);
+      el.innerHTML = items.join("");
     }
 
     function checkBingoWin(markedGrid) {
@@ -662,6 +700,17 @@
       if (roundState.voiceOn && roundState.currentNumber) {
         speak(`${getBingoLetter(roundState.currentNumber)}-${roundState.currentNumber}`);
       }
+    });
+
+    document.getElementById("drawOneBtn").addEventListener("click", () => {
+      if (roundState.myCartelas.size === 0) {
+        setGameMessage("መጀመሪያ ቢያንስ 1 ካርቴላ ያዝ።", "error");
+        return;
+      }
+      roundPhase = "playing";
+      syncPlayersAndStats();
+      renderCartelaGrid();
+      drawOne();
     });
 
     document.getElementById("autoDrawBtn").addEventListener("click", (e) => {
