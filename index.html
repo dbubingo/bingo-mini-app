@@ -1,343 +1,405 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="am">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DBU Bingo Online (1-75)</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <title>DBU BINGO ONLINE (1-75)</title>
   <style>
+    :root {
+      --bg: #1b1234;
+      --panel: #2b1f4d;
+      --panel-2: #382863;
+      --text: #f8f9fa;
+      --muted: #cbbfe8;
+      --accent: #f59f00;
+      --ok: #12b886;
+      --danger: #e03131;
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      padding: 10px;
       font-family: system-ui, -apple-system, sans-serif;
-      background: #1b1236;
-      color: #f8fafc;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
     }
-    .app { max-width: 520px; margin: 0 auto; }
-    .top-bar {
+
+    .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 16px;
       font-weight: 800;
-      letter-spacing: 0.4px;
     }
-    .wallet-chip {
-      background: #2c1e56;
-      border: 1px solid #4c358c;
-      border-radius: 8px;
-      padding: 5px 10px;
+
+    .balance {
+      background: var(--panel-2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
       font-size: 13px;
-      color: #4ade80;
+      color: #63e6be;
     }
-    .stats-bar {
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+
+    .stat small {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+
+    .stat strong {
+      font-size: 13px;
+      color: #ffd43b;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-box {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 10px;
+      min-height: 290px;
+    }
+
+    .bingo-head {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
-      margin-bottom: 10px;
-    }
-    .stat {
-      background: #2d1d5a;
-      border: 1px solid #53389e;
-      border-radius: 8px;
-      padding: 6px 4px;
-      text-align: center;
-    }
-    .stat .k { font-size: 10px; color: #cbd5e1; }
-    .stat .v { font-size: 13px; font-weight: 800; color: #fde047; margin-top: 2px; }
-    .err-banner {
-      display: none;
-      background: #7f1d1d;
-      border: 1px solid #fca5a5;
-      color: #fecaca;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-      margin-bottom: 10px;
-      word-break: break-word;
-    }
-    .main-layout {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .board-panel, .side-panel {
-      background: #26184c;
-      border: 1px solid #462e86;
-      border-radius: 12px;
-      padding: 8px;
-    }
-    .bio-head {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      margin-bottom: 6px;
-    }
-    .bio-head div {
-      text-align: center;
-      font-weight: 900;
-      border-radius: 6px;
-      padding: 6px 0;
-      font-size: 14px;
-      color: #fff;
-    }
-    .h-b { background: #ea580c; }
-    .h-i { background: #2563eb; }
-    .h-n { background: #9333ea; }
-    .h-g { background: #16a34a; }
-    .h-o { background: #d97706; }
-    .board-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-    }
-    .n-cell {
-      background: #3a296b;
-      border-radius: 5px;
-      padding: 6px 2px;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-    .n-cell.called { background: #16a34a; color: #fff; }
-    .n-cell.latest { background: #f97316; color: #fff; box-shadow: 0 0 8px rgba(249, 115, 22, 0.8); }
-    .recent-row {
-      display: flex;
-      gap: 4px;
-      align-items: center;
       margin-bottom: 8px;
-      overflow: hidden;
     }
-    .recent-pill {
-      flex: 1;
+
+    .bingo-head div {
       text-align: center;
-      font-size: 11px;
       font-weight: 800;
-      padding: 6px 3px;
-      border-radius: 999px;
-      background: #3b2a6d;
-      border: 1px solid #6d4aff;
-      white-space: nowrap;
-    }
-    .call-orb-wrap {
-      background: #322063;
-      border-radius: 12px;
-      padding: 16px 8px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .call-orb {
-      width: 92px;
-      height: 92px;
-      border-radius: 50%;
-      background: #1e143d;
-      border: 5px solid #facc15;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-size: 24px;
-      font-weight: 900;
+      padding: 7px 0;
+      border-radius: 8px;
       color: #fff;
     }
+
+    .b { background: #1d8cf8; }
+    .i { background: #4c6ef5; }
+    .n { background: #845ef7; }
+    .g { background: #12b886; }
+    .o { background: #f76707; }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .call-ring {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .ring {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 5px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
     .auto-box {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #322063;
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-      font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
+      font-size: 13px;
     }
-    .state-box {
-      background: #2f1e5e;
-      border-radius: 10px;
-      padding: 12px 8px;
+
+    .timer-box {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 14px 10px;
       text-align: center;
-      min-height: 220px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 8px;
+      flex: 1;
     }
-    .watch-title { font-size: 18px; font-weight: 900; color: #fde047; line-height: 1.25; }
-    .watch-sub { font-size: 11px; color: #e2e8f0; line-height: 1.45; }
-    .card-5x5 {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      margin-top: 4px;
-    }
-    .c-cell {
-      background: #1e143d;
-      border: 1px solid #53389e;
-      border-radius: 6px;
-      padding: 7px 2px;
-      font-size: 11px;
+
+    .timer {
+      font-size: 26px;
       font-weight: 800;
-      cursor: pointer;
+      color: #ffd43b;
+      margin-bottom: 6px;
     }
-    .c-cell.free, .c-cell.marked { background: #16a34a; border-color: #4ade80; color: #fff; }
-    .c-cell.win { background: #eab308; color: #111827; border-color: #fef08a; }
-    .bottom-bar {
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .actions {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 12px;
     }
+
     button {
-      border: none;
+      border: 0;
       border-radius: 10px;
       padding: 11px 8px;
       font-weight: 800;
-      font-size: 13px;
+      color: #fff;
       cursor: pointer;
-      color: #fff;
     }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-leave { background: #ef4444; }
-    .btn-refresh { background: #3b2a6d; border: 1px solid #7c5dfa; }
-    .btn-watch { background: #4c3a82; }
-    .box {
-      background: #26184c;
-      border: 1px solid #462e86;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-    .jump-row { display: flex; gap: 6px; margin: 8px 0; align-items: center; }
-    input {
-      width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid #53389e;
-      background: #1b1236;
-      color: #fff;
-      margin-bottom: 8px;
-    }
-    .jump-row input { margin-bottom: 0; text-align: center; font-weight: 800; }
-    .btn-primary { width: 100%; background: #2563eb; }
-    .msg { font-size: 12px; margin-top: 6px; color: #bbf7d0; }
-    .modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 6, 24, 0.85);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 40;
-    }
-    .modal.show { display: flex; }
-    .modal-box {
-      width: 100%;
-      max-width: 380px;
-      background: #26184c;
-      border: 2px solid #facc15;
+
+    .btn-leave { background: var(--danger); }
+    .btn-refresh { background: var(--panel-2); }
+    .btn-card { background: #5f3dc4; }
+
+    .selector {
+      background: var(--panel);
       border-radius: 14px;
-      padding: 16px;
+      padding: 12px;
+    }
+
+    .selector-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #5c4994;
+      background: var(--bg);
+      color: #fff;
+      font-size: 15px;
+    }
+
+    .btn-pick {
+      background: var(--ok);
+      padding: 10px 16px;
+    }
+
+    .card-modal {
+      display: none;
+      margin-top: 10px;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .grid-5x5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .cell-5x5 {
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 10px 0;
       text-align: center;
-      box-shadow: 0 0 28px rgba(250, 204, 21, 0.45);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .cell-5x5.marked {
+      background: var(--ok);
+      color: #fff;
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="top-bar">
-      <div>DBU BINGO ONLINE (1–75)</div>
-      <div class="wallet-chip" id="balanceChip">0 ETB</div>
-    </div>
+  <div class="topbar">
+    <div class="title">DBU BINGO ONLINE (1–75)</div>
+    <div class="balance" id="balanceText">0 ETB</div>
+  </div>
 
-    <div class="stats-bar">
-      <div class="stat"><div class="k">Game ID</div><div class="v" id="gameIdText">DBU101</div></div>
-      <div class="stat"><div class="k">Players</div><div class="v" id="playersText">1</div></div>
-      <div class="stat"><div class="k">Bet</div><div class="v" id="betText">10</div></div>
-      <div class="stat"><div class="k">Derash 25%</div><div class="v" id="derashText">2.5</div></div>
-      <div class="stat"><div class="k">Called</div><div class="v" id="calledCountText">0</div></div>
-    </div>
+  <div class="stats">
+    <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
+    <div class="stat"><small>Players</small><strong id="playersCount">1</strong></div>
+    <div class="stat"><small>Bet</small><strong id="betAmount">10</strong></div>
+    <div class="stat"><small>Derash 25%</small><strong id="derashAmount">2.5</strong></div>
+    <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
+  </div>
 
-    <div class="err-banner" id="errBanner"></div>
-
-    <div class="main-layout">
-      <div class="board-panel">
-        <div class="bio-head">
-          <div class="h-b">B</div>
-          <div class="h-i">I</div>
-          <div class="h-n">N</div>
-          <div class="h-g">G</div>
-          <div class="h-o">O</div>
-        </div>
-        <div class="board-grid" id="board75"></div>
+  <div class="grid-main">
+    <div class="card-box">
+      <div class="bingo-head">
+        <div class="b">B</div>
+        <div class="i">I</div>
+        <div class="n">N</div>
+        <div class="g">G</div>
+        <div class="o">O</div>
       </div>
-
-      <div class="side-panel">
-        <div class="recent-row" id="recentPills"></div>
-        <div class="call-orb-wrap">
-          <div class="call-orb" id="currentOrb">-</div>
-        </div>
-        <div class="auto-box">
-          <span>AUTOMATIC</span>
-          <input id="autoToggle" type="checkbox" checked style="width:auto;margin:0;" />
-        </div>
-        <div class="state-box" id="sideStateBox">
-          <div class="watch-title" id="timerTitle">35s</div>
-          <div class="watch-sub" id="timerSub">1 ካርድ (5×5) በቁጥር ምረጥ። ጊዜ ሲያልቅ ጨዋታው ይጀምራል።</div>
-          <div class="card-5x5" id="playerCardGrid"></div>
-        </div>
-      </div>
+      <div id="calledList" class="hint">ቁጥሮች ሲጠሩ እዚህ ይታያሉ።</div>
     </div>
 
-    <div class="bottom-bar">
-      <button class="btn-leave" id="leaveBtn" type="button">LEAVE</button>
-      <button class="btn-refresh" id="refreshBtn" type="button">REFRESH</button>
-      <button class="btn-watch" id="modeBtn" type="button">CARD VIEW</button>
-    </div>
-
-    <div class="box">
-      <div style="font-weight:800;font-size:13px;">የካርድ ቁጥር ብቻ ምረጥ (1–200) — <span id="pickedCardLabel">#1</span></div>
-      <div class="jump-row">
-        <button class="btn-refresh" id="prevCardBtn" type="button" style="width:auto;">-</button>
-        <input id="jumpCardInput" type="number" min="1" max="200" value="1" placeholder="1 - 200" />
-        <button class="btn-refresh" id="nextCardBtn" type="button" style="width:auto;">+</button>
-        <button class="btn-refresh" id="jumpCardBtn" type="button" style="width:auto;white-space:nowrap;">ምረጥ</button>
+    <div class="side-panel">
+      <div class="call-ring">
+        <div class="ring" id="currentCall">-</div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
-        <button class="btn-primary" id="joinNowBtn" type="button">ካርድ ያዝ & ጀምር</button>
-        <button class="btn-refresh" id="randomCardBtn" type="button">Random</button>
-        <button class="btn-refresh" id="syncBtn" type="button">Sync</button>
+      <div class="auto-box">
+        <span>AUTOMATIC</span>
+        <input type="checkbox" id="autoMark" checked />
       </div>
-      <div class="msg" id="roomMsg"></div>
-    </div>
-
-    <div class="box">
-      <div style="font-weight:800;font-size:13px;margin-bottom:6px;">Telebirr Deposit (0928444431 - Samuel)</div>
-      <form id="depositForm">
-        <input id="userIdInput" type="text" placeholder="Telegram User ID" required />
-        <input id="amountInput" type="number" min="10" placeholder="Amount (ETB)" required />
-        <input id="txInput" type="text" placeholder="TX ID" required />
-        <button class="btn-primary" id="submitDepositBtn" type="submit">Submit Deposit</button>
-      </form>
-      <div class="msg" id="depositMsg"></div>
+      <div class="timer-box">
+        <div class="timer" id="timerText">35s</div>
+        <div class="hint">1 ካርድ (5×5) በቁጥር ምረጥ። ጊዜ ሲያልቅ ጨዋታው ይጀምራል።</div>
+      </div>
     </div>
   </div>
 
-  <div class="modal" id="winModal">
-    <div class="modal-box">
-      <h3 style="margin:0 0 8px;color:#fef08a;">🎉 እንኳን ደስ አለህ! (Congratulations!) — BINGO!</h3>
-      <div id="winDetails" style="font-size:13px;margin-bottom:12px;line-height:1.55;"></div>
-      <button class="btn-primary" id="nextRoundBtn" type="button">አዲስ ዙር ጀምር (35s)</button>
+  <div class="actions">
+    <button class="btn-leave" id="leaveBtn">LEAVE</button>
+    <button class="btn-refresh" id="refreshBtn">REFRESH</button>
+    <button class="btn-card" id="cardViewBtn">CARD VIEW</button>
+  </div>
+
+  <div class="selector">
+    <label for="cardInput">የካርድ ቁጥር ብቻ ምረጥ (1–200) — <strong id="selectedCardLabel">#1</strong></label>
+    <div class="selector-row">
+      <input type="number" id="cardInput" min="1" max="200" value="1" />
+      <button class="btn-pick" id="selectCardBtn">ምረጥ</button>
+    </div>
+
+    <div class="card-modal" id="cardModal">
+      <div class="hint">የተመረጠ ካርድ: <strong id="modalCardTitle">#1</strong></div>
+      <div class="grid-5x5" id="grid5x5"></div>
     </div>
   </div>
 
   <script>
-    window.addEventListener("error", (ev) => {
-      const b = document.getElementById("errBanner");
-      if (b) {
-        b.style.display = "block";
-        b.textContent = "Script Error: " + (ev.message || "
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    let selectedCard = 1;
+    let countdown = 35;
+    let calledNumbers = [];
+
+    function generateCard5x5(cardNum) {
+      const ranges = [
+        [1, 15],
+        [16, 30],
+        [31, 45],
+        [46, 60],
+        [61, 75]
+      ];
+      const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
+      let seed = cardNum * 97 + 13;
+
+      for (let col = 0; col < 5; col++) {
+        const [min, max] = ranges[col];
+        const pool = [];
+        for (let n = min; n <= max; n++) pool.push(n);
+
+        for (let row = 0; row < 5; row++) {
+          if (col === 2 && row === 2) {
+            grid[row][col] = "FREE";
+            continue;
+          }
+          seed = (seed * 1103515245 + 12345) % 2147483647;
+          const idx = seed % pool.length;
+          grid[row][col] = pool.splice(idx, 1)[0];
+        }
+      }
+      return grid;
+    }
+
+    function renderCard5x5() {
+      const container = document.getElementById("grid5x5");
+      const grid = generateCard5x5(selectedCard);
+      const calledSet = new Set(calledNumbers);
+      container.innerHTML = "";
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const val = grid[r][c];
+          const el = document.createElement("div");
+          el.className = "cell-5x5";
+          if (val === "FREE" || (document.getElementById("autoMark").checked && calledSet.has(val))) {
+            el.classList.add("marked");
+          }
+          el.textContent = val;
+          container.appendChild(el);
+        }
+      }
+      document.getElementById("modalCardTitle").textContent = `#${selectedCard}`;
+    }
+
+    function selectCard(num) {
+      const parsed = Math.max(1, Math.min(200, Number(num) || 1));
+      selectedCard = parsed;
+      document.getElementById("cardInput").value = parsed;
+      document.getElementById("selectedCardLabel").textContent = `#${parsed}`;
+      renderCard5x5();
+    }
+
+    document.getElementById("selectCardBtn").addEventListener("click", () => {
+      selectCard(document.getElementById("cardInput").value);
+    });
+
+    document.getElementById("cardViewBtn").addEventListener("click", () => {
+      const modal = document.getElementById("cardModal");
+      modal.style.display = modal.style.display === "block" ? "none" : "block";
+      renderCard5x5();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      countdown = 35;
+      document.getElementById("timerText").textContent = `${countdown}s`;
+      renderCard5x5();
+    });
+
+    document.getElementById("leaveBtn").addEventListener("click", () => {
+      if (tg) tg.close();
+    });
+
+    setInterval(() => {
+      countdown = countdown > 0 ? countdown - 1 : 35;
+      document.getElementById("timerText").textContent = `${countdown}s`;
+    }, 1000);
+
+    renderCard5x5();
+  </script>
+</body>
+</html>
