@@ -1,4 +1,12 @@
-<!DOCTYPE 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBU Bingo 5x5</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #0f172a;
       color: #f8fafc;
@@ -13,6 +21,32 @@
       text-align: center;
       margin: 0 0 12px;
       font-size: 22px;
+    }
+    .wallet-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .wallet-bar .label {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .wallet-bar .amount {
+      font-size: 18px;
+      font-weight: 700;
+      color: #22c55e;
+    }
+    .wallet-bar button {
+      width: auto;
+      margin: 0;
+      padding: 6px 12px;
+      font-size: 13px;
+      background: #334155;
     }
     input, button {
       width: 100%;
@@ -29,8 +63,23 @@
     }
     .row {
       display: grid;
-      grid-template-columns: 
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      font-weight: 600;
       cursor: pointer;
+    }
+    button.join-btn {
+      background: #16a34a;
+      font-size: 16px;
+    }
+    button.join-btn:disabled {
+      background: #475569;
+      cursor: not-allowed;
     }
     button.secondary {
       background: #334155;
@@ -96,6 +145,7 @@
     }
     .status-box {
       margin-top: 10px;
+      margin-bottom: 10px;
       padding: 10px;
       border-radius: 8px;
       font-size: 14px;
@@ -126,7 +176,19 @@
 <body>
   <div class="wrap">
     <h1>DBU Bingo 5×5</h1>
+
+    <div class="wallet-bar">
+      <div>
+        <div class="label">ቀሪ ሂሳብ (Balance)</div>
+        <div id="balanceText" class="amount">0.00 ETB</div>
+      </div>
+      <button id="refreshBalBtn" type="button">አድስ</button>
+    </div>
+
     <input id="playerName" type="text" placeholder="Your name (optional)" />
+
+    <button id="joinRoundBtn" class="join-btn" type="button">Join Round (10 ETB)</button>
+    <div id="roundStatus" class="status-box"></div>
 
     <div class="row">
       <button id="newCardBtn" type="button">New Card</button>
@@ -165,6 +227,12 @@
     const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_z0upyeYzYeutQNSI3AC11w_hC1pFCr2";
 
+    const sbHeaders = {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_ANON_KEY,
+      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+    };
+
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
@@ -174,6 +242,87 @@
         document.getElementById("userIdInput").value = String(tgUser.id);
       }
     }
+
+    function getUserId() {
+      const rawUserId = document.getElementById("userIdInput").value.trim();
+      const playerName = document.getElementById("playerName").value.trim();
+      return rawUserId || playerName || "guest";
+    }
+
+    async function loadBalance() {
+      const userId = getUserId();
+      const balEl = document.getElementById("balanceText");
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/profiles?user_id=eq.${encodeURIComponent(userId)}&select=balance`,
+          { headers: sbHeaders }
+        );
+        if (!res.ok) return;
+        const rows = await res.json();
+        const bal = rows.length > 0 ? Number(rows[0].balance) : 0;
+        balEl.textContent = `${bal.toFixed(2)} ETB`;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    const roundStatus = document.getElementById("roundStatus");
+    const joinRoundBtn = document.getElementById("joinRoundBtn");
+
+    function showRoundStatus(msg, ok) {
+      roundStatus.textContent = msg;
+      roundStatus.className = "status-box " + (ok ? "ok" : "err");
+    }
+
+    joinRoundBtn.addEventListener("click", async () => {
+      const userId = getUserId();
+      joinRoundBtn.disabled = true;
+      joinRoundBtn.textContent = "በመግባት ላይ...";
+
+      try {
+        const rRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/game_rounds?status=eq.open&order=id.desc&limit=1`,
+          { headers: sbHeaders }
+        );
+        const rounds = await rRes.json();
+        if (!rRes.ok || !rounds.length) {
+          throw new Error("በአሁኑ ጊዜ ክፍት ዙር የለም።");
+        }
+        const roundId = rounds[0].id;
+
+        const jRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/enter_bingo_round`, {
+          method: "POST",
+          headers: sbHeaders,
+          body: JSON.stringify({
+            p_round_id: roundId,
+            p_user_id: userId
+          })
+        });
+
+        const data = await jRes.json().catch(() => null);
+        if (!jRes.ok) {
+          const errMsg = (data && data.message) || "መግባት አልተቻለም";
+          if (errMsg.toLowerCase().includes("insufficient")) {
+            throw new Error("በቂ ቀሪ ሂሳብ የለም! እባክዎ መጀመሪያ በTelebirr ብር ያስገቡ።");
+          }
+          if (errMsg.toLowerCase().includes("duplicate") || errMsg.toLowerCase().includes("unique")) {
+            throw new Error(`በዙር #${roundId} ውስጥ አስቀድመው ገብተዋል።`);
+          }
+          throw new Error(errMsg);
+        }
+
+        document.getElementById("balanceText").textContent = `${Number(data).toFixed(2)} ETB`;
+        showRoundStatus(`✅ በዙር #${roundId} በተሳካ ሁኔታ ገብተዋል! (10 ETB ተቀንሷል)`, true);
+        generateCard();
+      } catch (err) {
+        showRoundStatus(`❌ ${err.message}`, false);
+      } finally {
+        joinRoundBtn.disabled = false;
+        joinRoundBtn.textContent = "Join Round (10 ETB)";
+      }
+    });
+
+    document.getElementById("refreshBalBtn").addEventListener("click", loadBalance);
 
     const ranges = [
       ["B", 1, 15],
@@ -289,12 +438,9 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const rawUserId = document.getElementById("userIdInput").value.trim();
-      const playerName = document.getElementById("playerName").value.trim();
+      const userId = getUserId();
       const amount = Number(document.getElementById("amountInput").value);
       const txId = document.getElementById("txIdInput").value.trim();
-
-      const userId = rawUserId || playerName || "guest";
 
       if (!amount || amount <= 0 || !txId) {
         showStatus("Please enter a valid amount and transaction ID.", false);
@@ -307,12 +453,7 @@
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/deposits`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_ANON_KEY,
-            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-            "Prefer": "return=representation"
-          },
+          headers: { ...sbHeaders, "Prefer": "return=representation" },
           body: JSON.stringify([{
             user_id: userId,
             amount: amount,
@@ -340,6 +481,7 @@
     });
 
     generateCard();
+    loadBalance();
   </script>
 </body>
 </html>
