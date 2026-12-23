@@ -302,7 +302,7 @@
 
       <div class="wallets" style="margin-top:8px;">
         <div class="wallet-box"><small>MAIN WALLET</small><strong id="mainWallet">0</strong></div>
-        <div class="wallet-box"><small>PLAY WALLET</small><strong id="playWallet">50</strong></div>
+        <div class="wallet-box"><small>PLAY WALLET</small><strong id="playWallet">0</strong></div>
         <div class="wallet-box"><small>STAKE</small><strong id="stakeVal">50</strong></div>
         <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">37 s</strong></div>
       </div>
@@ -310,18 +310,18 @@
       <div class="picker-wrap" style="margin-top:8px;">
         <div id="pickerGrid" class="picker-grid"></div>
         <div class="action-strip">
-          <button type="button" class="strip-btn btn-lock" id="lockCardBtn">ያዝ (Max 2)</button>
+          <button type="button" class="strip-btn btn-lock" id="lockCardBtn">ያዝ</button>
           <button type="button" class="strip-btn btn-dep" id="openDepositBtn">Telebirr Deposit</button>
         </div>
         <div class="cartel-badge-wrap">
-          <span class="cartel-pill" id="selectedPill">CARTEL #42</span>
+          <span class="cartel-pill" id="selectedPill">SELECT CARTEL</span>
         </div>
         <div class="cartel-card">
           <div class="bingo-hdr">
             <div class="bh b-b">B</div><div class="bh b-i">I</div><div class="bh b-n">N</div><div class="bh b-g">G</div><div class="bh b-o">O</div>
           </div>
           <div id="lobbyCartelGrid" class="c-grid"></div>
-          <div class="cartel-footer-lbl" id="lobbyCartelLbl">CARTELA # 42</div>
+          <div class="cartel-footer-lbl" id="lobbyCartelLbl">CARTELA # --</div>
         </div>
       </div>
     </section>
@@ -329,9 +329,9 @@
     <section id="liveView" class="hidden">
       <div class="stats">
         <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
-        <div class="stat"><small>Players</small><strong id="playersCount">1</strong></div>
+        <div class="stat"><small>Players</small><strong id="playersCount">0</strong></div>
         <div class="stat"><small>Bet</small><strong id="betVal">50</strong></div>
-        <div class="stat"><small>Derash</small><strong id="derashVal">42.5</strong></div>
+        <div class="stat"><small>Derash</small><strong id="derashVal">0</strong></div>
         <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
       </div>
 
@@ -367,7 +367,7 @@
               <div class="bh b-b">B</div><div class="bh b-i">I</div><div class="bh b-n">N</div><div class="bh b-g">G</div><div class="bh b-o">O</div>
             </div>
             <div id="liveCartelGrid" class="c-grid"></div>
-            <div class="cartel-footer-lbl" id="liveCartelLbl">CARTELA # 42</div>
+            <div class="cartel-footer-lbl" id="liveCartelLbl">CARTELA # --</div>
           </div>
         </div>
       </div>
@@ -405,7 +405,7 @@
       <h2 style="margin:4px 0;color:var(--gold);">🎉 Congra! BINGO! 🎉</h2>
       <div id="winnersTitle" style="font-size:12px;font-weight:800;color:#e2e8f0;">🏆 1 PLAYER WON!</div>
       <div id="winnersRow" class="winners-row"></div>
-      <div id="winCartelLabel" style="font-size:11px;font-weight:900;color:var(--gold);margin-bottom:6px;">WINNING CARTEL #42</div>
+      <div id="winCartelLabel" style="font-size:11px;font-weight:900;color:var(--gold);margin-bottom:6px;">WINNING CARTEL</div>
       <div class="cartel-card" style="width:230px;margin:0 auto;">
         <div class="bingo-hdr">
           <div class="bh b-b">B</div><div class="bh b-i">I</div><div class="bh b-n">N</div><div class="bh b-g">G</div><div class="bh b-o">O</div>
@@ -421,7 +421,6 @@
     const SUPABASE_URL = "";
     const SUPABASE_ANON_KEY = "";
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-deposit` : "";
-    const MAX_CARTELAS = 2;
     const COMMISSION_RATE = 0.15;
 
     const tg = window.Telegram && window.Telegram.WebApp;
@@ -432,9 +431,11 @@
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
       view: "lobby",
       stake: 50,
-      selectedCartel: 42,
-      lockedCartels: new Set([42]),
-      takenCartels: new Set([42]),
+      mainWallet: 0,
+      playWallet: 0,
+      selectedCartel: null,
+      lockedCartels: new Set(),
+      takenCartels: new Set(),
       marks: new Map(),
       called: [],
       current: null,
@@ -446,6 +447,12 @@
       bingoShown: false,
       winningCells: new Set()
     };
+
+    function activeCartel() {
+      if (state.selectedCartel !== null) return state.selectedCartel;
+      const firstLocked = state.lockedCartels.values().next().value;
+      return firstLocked !== undefined ? firstLocked : null;
+    }
 
     async function rpcCall(fnName, body) {
       if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
@@ -461,6 +468,28 @@
       const data = await res.json();
       if (!res.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${res.status}`);
       return data;
+    }
+
+    async function syncWallet() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/wallets?telegram_id=eq.${encodeURIComponent(state.userId)}&select=main_balance,play_balance`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            },
+          }
+        );
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (rows && rows[0]) {
+          state.mainWallet = Number(rows[0].main_balance || 0);
+          state.playWallet = Number(rows[0].play_balance || 0);
+          renderStats();
+        }
+      } catch (_) {}
     }
 
     async function syncTakenCartelas() {
@@ -499,7 +528,7 @@
     function getCartelGrid(num) {
       const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
       const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
-      let seed = (Number(num || 42) * 2654435761) >>> 0;
+      let seed = (Number(num || 1) * 2654435761) >>> 0;
       for (let c = 0; c < 5; c++) {
         const [min, max] = ranges[c];
         const pool = [];
@@ -523,6 +552,7 @@
     }
 
     function autoMarkCalled(num) {
+      if (num === null) return;
       const grid = getCartelGrid(num);
       const marks = getMarks(num);
       const calledSet = new Set(state.called);
@@ -542,6 +572,7 @@
     }
 
     function findWinningLine(num) {
+      if (num === null) return null;
       const grid = getCartelGrid(num);
       const marks = getMarks(num);
       const calledSet = new Set(state.called);
@@ -582,15 +613,26 @@
         });
         el.appendChild(btn);
       }
-      document.getElementById("selectedPill").textContent = `CARTEL #${state.selectedCartel}`;
-      document.getElementById("lobbyCartelLbl").textContent = `CARTELA # ${state.selectedCartel}`;
-      document.getElementById("liveCartelLbl").textContent = `CARTELA # ${state.selectedCartel}`;
+      const cur = activeCartel();
+      document.getElementById("selectedPill").textContent = cur !== null ? `CARTEL #${cur}` : "SELECT CARTEL";
+      document.getElementById("lobbyCartelLbl").textContent = cur !== null ? `CARTELA # ${cur}` : "CARTELA # --";
+      document.getElementById("liveCartelLbl").textContent = cur !== null ? `CARTELA # ${cur}` : "CARTELA # --";
       document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
     }
 
     function renderCartelInto(containerId, num, interactive, highlightWin = false) {
       const el = document.getElementById(containerId);
       el.innerHTML = "";
+      if (num === null) {
+        for (let i = 0; i < 25; i++) {
+          const d = document.createElement("div");
+          d.className = "c-cell";
+          d.style.opacity = "0.25";
+          d.textContent = i === 12 ? "★" : "-";
+          el.appendChild(d);
+        }
+        return;
+      }
       const grid = getCartelGrid(num);
       const marks = getMarks(num);
       const calledSet = new Set(state.called);
@@ -609,7 +651,7 @@
           if (interactive && !isFree) {
             btn.addEventListener("click", () => {
               marks[r][c] = !marks[r][c];
-              renderCartelInto("liveCartelGrid", state.selectedCartel, true, true);
+              renderCartelInto("liveCartelGrid", num, true, true);
               verifyAndClaimBingo();
             });
           }
@@ -636,8 +678,10 @@
     }
 
     function renderStats() {
-      const players = Math.max(1, state.takenCartels.size);
+      const players = state.takenCartels.size;
       const derash = Number((players * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
+      document.getElementById("mainWallet").textContent = state.mainWallet;
+      document.getElementById("playWallet").textContent = state.playWallet;
       document.getElementById("gameId").textContent = state.roundId;
       document.getElementById("playersCount").textContent = players;
       document.getElementById("betVal").textContent = state.stake;
@@ -655,44 +699,49 @@
     }
 
     async function verifyAndClaimBingo() {
-      if (state.bingoShown) return;
-      const winLine = findWinningLine(state.selectedCartel);
+      const cur = activeCartel();
+      if (state.bingoShown || cur === null) return;
+      const winLine = findWinningLine(cur);
       if (!winLine) return;
 
       state.bingoShown = true;
       state.winningCells = new Set(winLine.map(([r, c]) => `${r},${c}`));
       stopDraw();
 
+      const hasBackend = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
       const players = Math.max(1, state.takenCartels.size);
-      const derash = Number((players * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
-      let winners = [{ name: `Player ${state.userId}`, id: `#${state.selectedCartel} (${derash} ETB)` }];
+      const fallbackDerash = Number((players * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
+      let winners = [{ name: `Player ${state.userId}`, id: `#${cur} (${hasBackend ? 0 : fallbackDerash} ETB)` }];
 
-      if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+      if (hasBackend) {
         try {
           const res = await rpcCall("claim_bingo", {
             p_round_id: state.roundId,
             p_telegram_id: state.userId,
-            p_cartela_no: state.selectedCartel,
-            p_marked: flattenMarks25(state.selectedCartel),
+            p_cartela_no: cur,
+            p_marked: flattenMarks25(cur),
           });
-          if (Array.isArray(res.winners) && res.winners.length) {
+          if (Array.isArray(res?.winners) && res.winners.length) {
             winners = res.winners.map((w) => ({
               name: `TG ${w.telegram_id}`,
-              id: `#${w.cartela_no} (${res.share_per_winner} ETB)`
+              id: `#${w.cartela_no} (${res.share_per_winner ?? 0} ETB)`
             }));
           }
-        } catch (_) {}
+          await syncWallet();
+        } catch (_) {
+          winners = [{ name: `Player ${state.userId}`, id: `#${cur} (NOT PAID)` }];
+        }
       }
 
-      renderCartelInto("liveCartelGrid", state.selectedCartel, true, true);
+      renderCartelInto("liveCartelGrid", cur, true, true);
       document.getElementById("winnersTitle").textContent = `🏆 ${winners.length} PLAYER${winners.length > 1 ? "S" : ""} WON!`;
       document.getElementById("winnersRow").innerHTML = winners.map((w) =>
         `<div class="winner-pill"><strong>${w.name}</strong><span>${w.id}</span></div>`
       ).join("");
-      document.getElementById("winCartelLabel").textContent = `WINNING CARTEL #${state.selectedCartel}`;
-      renderCartelInto("winCartelGrid", state.selectedCartel, false, true);
+      document.getElementById("winCartelLabel").textContent = `WINNING CARTEL #${cur}`;
+      renderCartelInto("winCartelGrid", cur, false, true);
       document.getElementById("bingoModal").classList.add("show");
-      speak(`Congra! Bingo! Cartela ${state.selectedCartel}`);
+      speak(`Congra! Bingo! Cartela ${cur}`);
 
       let left = 5;
       const lbl = document.getElementById("nextRoundLbl");
@@ -725,9 +774,10 @@
       ball.textContent = label;
       speak(label);
       renderMaster();
-      autoMarkCalled(state.selectedCartel);
+      const cur = activeCartel();
+      autoMarkCalled(cur);
       renderStats();
-      renderCartelInto("liveCartelGrid", state.selectedCartel, true, true);
+      renderCartelInto("liveCartelGrid", cur, true, true);
       verifyAndClaimBingo();
     }
 
@@ -755,6 +805,7 @@
       state.current = null;
       state.marks.clear();
       state.winningCells.clear();
+      state.selectedCartel = null;
       state.lockedCartels.clear();
       state.takenCartels.clear();
       state.bingoShown = false;
@@ -764,24 +815,30 @@
       switchView("lobby");
       renderAll();
       syncTakenCartelas();
+      syncWallet();
     }
 
     function renderAll() {
       renderPicker();
-      autoMarkCalled(state.selectedCartel);
+      const cur = activeCartel();
+      autoMarkCalled(cur);
       renderStats();
       renderMaster();
-      renderCartelInto("lobbyCartelGrid", state.selectedCartel, false, false);
-      renderCartelInto("liveCartelGrid", state.selectedCartel, true, true);
+      renderCartelInto("lobbyCartelGrid", cur, false, false);
+      renderCartelInto("liveCartelGrid", cur, true, true);
     }
 
     document.getElementById("lockCardBtn").addEventListener("click", async () => {
+      if (state.selectedCartel === null) {
+        alert("መጀመሪያ ካርቴላ ምረጥ።");
+        return;
+      }
       if (state.takenCartels.has(state.selectedCartel) && !state.lockedCartels.has(state.selectedCartel)) {
         alert("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
         return;
       }
-      if (state.lockedCartels.size >= MAX_CARTELAS && !state.lockedCartels.has(state.selectedCartel)) {
-        alert("Max 2 cartelas per player.");
+      if (state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
+        alert("ብር አልተመደበም! መጀመሪያ Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
         return;
       }
       try {
@@ -790,9 +847,17 @@
           p_cartela_no: state.selectedCartel,
           p_telegram_id: state.userId,
         });
+        if (!state.lockedCartels.has(state.selectedCartel) && state.stake > 0) {
+          let rem = state.stake;
+          const fromPlay = Math.min(state.playWallet, rem);
+          state.playWallet -= fromPlay;
+          rem -= fromPlay;
+          state.mainWallet = Math.max(0, state.mainWallet - rem);
+        }
         state.lockedCartels.add(state.selectedCartel);
         state.takenCartels.add(state.selectedCartel);
         renderAll();
+        syncWallet();
       } catch (e) {
         alert(e.message);
       }
@@ -843,8 +908,8 @@
       e.target.textContent = state.voiceOn ? "🔊" : "🔇";
     });
     document.getElementById("leaveBtn").addEventListener("click", () => { if (tg) tg.close(); else resetToLobby(); });
-    document.getElementById("refreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); });
-    document.getElementById("lobbyRefreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); });
+    document.getElementById("refreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); });
+    document.getElementById("lobbyRefreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); });
 
     setInterval(() => {
       if (state.view !== "lobby") return;
@@ -855,6 +920,7 @@
 
     renderAll();
     syncTakenCartelas();
+    syncWallet();
   </script>
 </body>
 </html>
