@@ -241,10 +241,10 @@
 
   <div class="stats">
     <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
-    <div class="stat"><small>Players</small><strong id="playersCount">5</strong></div>
+    <div class="stat"><small>Players</small><strong id="playersCount">0</strong></div>
     <div class="stat"><small>Bet</small><strong id="betAmount">50</strong></div>
-    <div class="stat"><small>Fee 15%</small><strong id="feeAmount">37.5</strong></div>
-    <div class="stat"><small>Derash 85%</small><strong id="derashAmount">212.5</strong></div>
+    <div class="stat"><small>Fee 15%</small><strong id="feeAmount">0</strong></div>
+    <div class="stat"><small>Derash 85%</small><strong id="derashAmount">0</strong></div>
   </div>
 
   <div class="panel">
@@ -257,7 +257,7 @@
     <div class="draw-bar">
       <div>Current: <strong id="currentCall">-</strong></div>
       <div>Called: <strong id="calledCount">0</strong></div>
-      <div>Timer: <strong id="timerText">35s</strong></div>
+      <div>Timer: <strong id="timerText">30s</strong></div>
       <div>Cartelas: <strong id="activeCartelasLabel">0/2</strong></div>
     </div>
 
@@ -307,23 +307,26 @@
     const DEPOSIT_ENDPOINT = ""; // Supabase Edge Function / RPC URL (POST)
     const SUPABASE_ANON_KEY = "";
     const MAX_CARTELAS_PER_PLAYER = 2;
+    const MIN_PLAYERS_TO_START = 3;
     const COMMISSION_RATE = 0.15; // 15% የአንተ ድርሻ
     const DERASH_RATE = 1 - COMMISSION_RATE; // 85% ለአሸናፊው
 
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
+    let roundPhase = "lobby"; // "lobby" | "playing"
+
     const roundState = {
       roundId: "DBU101",
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
       bet: 50,
-      playersCount: 5,
+      playersCount: 0,
       previewCartela: 1,
       myCartelas: new Map(), // cardNumber -> 5x5 boolean marks
       takenCards: new Map(), // cardNumber -> userId
       calledNumbers: [],
       currentNumber: null,
-      countdown: 35,
+      countdown: 30,
       voiceOn: true,
       autoTimer: null,
       winShown: false
@@ -336,7 +339,13 @@
       return { pool, commission, derash };
     }
 
-    function updateStatsUI() {
+    function getActivePlayersCount() {
+      const owners = new Set(roundState.takenCards.values());
+      return Math.max(owners.size, roundState.takenCards.size);
+    }
+
+    function syncPlayersAndStats() {
+      roundState.playersCount = getActivePlayersCount();
       const { commission, derash } = calculatePayout(roundState.playersCount, roundState.bet);
       document.getElementById("playersCount").textContent = roundState.playersCount;
       document.getElementById("betAmount").textContent = roundState.bet;
@@ -484,6 +493,7 @@
         releaseBtn.addEventListener("click", () => {
           roundState.myCartelas.delete(cardNumber);
           roundState.takenCards.delete(cardNumber);
+          syncPlayersAndStats();
           renderCartelaGrid();
           renderCardsWrap();
           setGameMessage(`Cartela #${cardNumber} ተለቋል።`, "ok");
@@ -554,6 +564,30 @@
       renderCardsWrap();
     }
 
+    function tryStartGame() {
+      if (roundPhase === "playing") return;
+      syncPlayersAndStats();
+
+      if (roundState.playersCount < MIN_PLAYERS_TO_START) {
+        roundState.countdown = 30;
+        document.getElementById("timerText").textContent = "30s";
+        setGameMessage(
+          `30s አልቋል — ቢያንስ ${MIN_PLAYERS_TO_START} ተጫዋች ያስፈልጋል (አሁን: ${roundState.playersCount})። ቆጠራው እንደገና ተጀምሯል።`,
+          "error"
+        );
+        return;
+      }
+
+      roundPhase = "playing";
+      setGameMessage(`${roundState.playersCount} ተጫዋቾች ሞልተዋል — ጨዋታው ተጀምሯል!`, "ok");
+
+      if (!roundState.autoTimer) {
+        drawOne();
+        roundState.autoTimer = setInterval(drawOne, 3500);
+        document.getElementById("autoDrawBtn").textContent = "Stop Auto Draw";
+      }
+    }
+
     document.getElementById("cartelaSearch").addEventListener("input", renderCartelaGrid);
 
     document.getElementById("lockCartelaBtn").addEventListener("click", () => {
@@ -573,6 +607,7 @@
       }
       roundState.myCartelas.set(num, createInitialMarks());
       roundState.takenCards.set(num, roundState.userId);
+      syncPlayersAndStats();
       renderCartelaGrid();
       renderCardsWrap();
       setGameMessage(`Cartela #${num} ተይዟል (${roundState.myCartelas.size}/${MAX_CARTELAS_PER_PLAYER})። በእጅህ ስምር።`, "ok");
@@ -589,6 +624,7 @@
         roundState.autoTimer = null;
         e.target.textContent = "Auto Draw";
       } else {
+        roundPhase = "playing";
         drawOne();
         roundState.autoTimer = setInterval(drawOne, 3500);
         e.target.textContent = "Stop Auto Draw";
@@ -598,20 +634,22 @@
     document.getElementById("newRoundBtn").addEventListener("click", () => {
       if (roundState.autoTimer) { clearInterval(roundState.autoTimer); roundState.autoTimer = null; }
       document.getElementById("autoDrawBtn").textContent = "Auto Draw";
+      roundPhase = "lobby";
       roundState.myCartelas.clear();
       roundState.takenCards.clear();
       roundState.calledNumbers = [];
       roundState.currentNumber = null;
-      roundState.countdown = 35;
+      roundState.countdown = 30;
       roundState.winShown = false;
       roundState.previewCartela = 1;
       document.getElementById("currentCall").textContent = "-";
       document.getElementById("calledCount").textContent = "0";
+      document.getElementById("timerText").textContent = "30s";
       document.getElementById("congraModal").classList.remove("show");
-      updateStatsUI();
+      syncPlayersAndStats();
       renderCartelaGrid();
       renderCardsWrap();
-      setGameMessage("አዲስ ራውንድ ተጀምሯል። እስከ 2 ካርቴላ መምረጥ ትችላለህ።", "ok");
+      setGameMessage("አዲስ ራውንድ ተጀምሯል። ቢያንስ 3 ተጫዋች ሲሞላ በ30s ይጀምራል።", "ok");
     });
 
     document.getElementById("closeCongraBtn").addEventListener("click", () => {
@@ -651,11 +689,15 @@
     });
 
     setInterval(() => {
-      roundState.countdown = roundState.countdown > 0 ? roundState.countdown - 1 : 35;
-      document.getElementById("timerText").textContent = `${roundState.countdown}s`;
+      if (roundPhase !== "lobby") return;
+      roundState.countdown -= 1;
+      document.getElementById("timerText").textContent = `${Math.max(0, roundState.countdown)}s`;
+      if (roundState.countdown <= 0) {
+        tryStartGame();
+      }
     }, 1000);
 
-    updateStatsUI();
+    syncPlayersAndStats();
     renderCartelaGrid();
     renderCardsWrap();
   </script>
