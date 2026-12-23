@@ -107,8 +107,17 @@
       background: var(--bg);
       padding: 10px 12px;
       border-radius: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       font-size: 13px;
+    }
+    .history-bar {
+      background: var(--bg);
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+      min-height: 34px;
     }
     .bingo-head {
       display: grid;
@@ -261,6 +270,7 @@
       <div>Timer: <strong id="timerText">30s</strong></div>
       <div>Cartelas: <strong id="activeCartelasLabel">0/2</strong></div>
     </div>
+    <div class="history-bar" id="calledHistory">Called History: -</div>
 
     <div class="bingo-head">
       <div class="b">B</div><div class="i">I</div><div class="n">N</div><div class="g">G</div><div class="o">O</div>
@@ -333,6 +343,14 @@
       winShown: false
     };
 
+    function getBingoLetter(n) {
+      if (n <= 15) return "B";
+      if (n <= 30) return "I";
+      if (n <= 45) return "N";
+      if (n <= 60) return "G";
+      return "O";
+    }
+
     function calculatePayout(playersCount, bet) {
       const pool = Number(playersCount || 0) * Number(bet || 0);
       const commission = Number((pool * COMMISSION_RATE).toFixed(2));
@@ -383,6 +401,17 @@
       const el = document.getElementById("gameStatus");
       el.className = `status ${type}`;
       el.textContent = msg;
+    }
+
+    function renderCalledHistory() {
+      const el = document.getElementById("calledHistory");
+      if (!el) return;
+      if (roundState.calledNumbers.length === 0) {
+        el.textContent = "Called History: -";
+        return;
+      }
+      const items = roundState.calledNumbers.slice(-12).map((n) => `${getBingoLetter(n)}-${n}`);
+      el.textContent = `Called History: ${items.join(", ")}`;
     }
 
     function checkBingoWin(markedGrid) {
@@ -551,8 +580,10 @@
 
     function speak(text) {
       if (!roundState.voiceOn || !("speechSynthesis" in window)) return;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance(String(text)));
+      try {
+        speechSynthesis.cancel();
+        speechSynthesis.speak(new SpeechSynthesisUtterance(String(text)));
+      } catch (_) {}
     }
 
     function drawOne() {
@@ -561,13 +592,15 @@
       do { n = Math.floor(Math.random() * 75) + 1; } while (roundState.calledNumbers.includes(n));
       roundState.calledNumbers.push(n);
       roundState.currentNumber = n;
-      document.getElementById("currentCall").textContent = n;
+      const label = `${getBingoLetter(n)}-${n}`;
+      document.getElementById("currentCall").textContent = label;
       document.getElementById("calledCount").textContent = roundState.calledNumbers.length;
-      speak(n);
+      renderCalledHistory();
+      speak(label);
       renderCardsWrap();
     }
 
-    function tryStartGame() {
+    function startRoundNow() {
       if (roundPhase === "playing") return;
       syncPlayersAndStats();
 
@@ -585,7 +618,7 @@
       syncPlayersAndStats();
       renderCartelaGrid();
       renderCardsWrap();
-      setGameMessage(`${roundState.playersCount} ተጫዋች በራውንዱ አለ — ጨዋታው ተጀምሯል!`, "ok");
+      setGameMessage("30s አልቋል — ጨዋታው ተጀምሯል!", "ok");
 
       if (!roundState.autoTimer) {
         drawOne();
@@ -626,6 +659,9 @@
     document.getElementById("voiceBtn").addEventListener("click", (e) => {
       roundState.voiceOn = !roundState.voiceOn;
       e.target.textContent = `Voice: ${roundState.voiceOn ? "ON" : "OFF"}`;
+      if (roundState.voiceOn && roundState.currentNumber) {
+        speak(`${getBingoLetter(roundState.currentNumber)}-${roundState.currentNumber}`);
+      }
     });
 
     document.getElementById("autoDrawBtn").addEventListener("click", (e) => {
@@ -658,6 +694,7 @@
       document.getElementById("calledCount").textContent = "0";
       document.getElementById("timerText").textContent = "30s";
       document.getElementById("congraModal").classList.remove("show");
+      renderCalledHistory();
       syncPlayersAndStats();
       renderCartelaGrid();
       renderCardsWrap();
@@ -705,10 +742,11 @@
       roundState.countdown -= 1;
       document.getElementById("timerText").textContent = `${Math.max(0, roundState.countdown)}s`;
       if (roundState.countdown <= 0) {
-        tryStartGame();
+        startRoundNow();
       }
     }, 1000);
 
+    renderCalledHistory();
     syncPlayersAndStats();
     renderCartelaGrid();
     renderCardsWrap();
