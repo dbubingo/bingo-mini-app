@@ -143,6 +143,11 @@
     }
     .c-cell.free, .c-cell.marked { background: var(--ok); color: #fff; }
     .c-cell.hint { outline: 2.5px solid var(--gold); }
+    .c-cell.win-line {
+      background: var(--gold);
+      color: #151029;
+      box-shadow: 0 0 0 2px #10b981 inset;
+    }
     .cartel-footer-lbl {
       text-align: center;
       font-size: 11px;
@@ -258,7 +263,7 @@
     .modal.show { display: flex; }
     .modal-card {
       width: 100%; max-width: 390px; background: #231a42;
-      border: 1.5px solid var(--border); border-radius: 20px;
+      border: 1.5px solid var(--gold); border-radius: 20px;
       padding: 18px 14px; text-align: center;
     }
     .winners-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 12px; }
@@ -320,7 +325,7 @@
         <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
         <div class="stat"><small>Players</small><strong id="playersCount">1</strong></div>
         <div class="stat"><small>Bet</small><strong id="betVal">50</strong></div>
-        <div class="stat"><small>Derash</small><strong id="derashVal">43</strong></div>
+        <div class="stat"><small>Derash</small><strong id="derashVal">42.5</strong></div>
         <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
       </div>
 
@@ -389,14 +394,14 @@
     </div>
   </div>
 
-  <!-- Multi-winner BINGO Modal -->
+  <!-- Congra & Winning Cartela Modal -->
   <div id="bingoModal" class="modal">
     <div class="modal-card">
       <div style="font-size:32px;">👑</div>
-      <h2 style="margin:4px 0;color:var(--gold);">🎉 BINGO! 🎉</h2>
+      <h2 style="margin:4px 0;color:var(--gold);">🎉 Congra! BINGO! 🎉</h2>
       <div id="winnersTitle" style="font-size:12px;font-weight:800;color:#e2e8f0;">🏆 1 PLAYER WON!</div>
       <div id="winnersRow" class="winners-row"></div>
-      <div style="font-size:10px;font-weight:800;color:var(--gold);margin-bottom:6px;">WINNING CARTEL VIEW</div>
+      <div id="winCartelLabel" style="font-size:11px;font-weight:900;color:var(--gold);margin-bottom:6px;">WINNING CARTEL #42</div>
       <div class="cartel-card" style="width:230px;margin:0 auto;">
         <div class="bingo-hdr">
           <div class="bh b-b">B</div><div class="bh b-i">I</div><div class="bh b-n">N</div><div class="bh b-g">G</div><div class="bh b-o">O</div>
@@ -409,7 +414,7 @@
   </div>
 
   <script>
-    const SUPABASE_URL = ""; // e.g. "https://<PROJECT_REF>.supabase.co"
+    const SUPABASE_URL = "";
     const SUPABASE_ANON_KEY = "";
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-deposit` : "";
     const MAX_CARTELAS = 2;
@@ -423,7 +428,6 @@
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
       view: "lobby",
       stake: 50,
-      playersCount: 1,
       selectedCartel: 42,
       lockedCartels: new Set([42]),
       takenCartels: new Set([42]),
@@ -435,7 +439,8 @@
       voiceOn: true,
       drawTimer: null,
       roundTimer: null,
-      bingoShown: false
+      bingoShown: false,
+      winningCells: new Set()
     };
 
     async function rpcCall(fnName, body) {
@@ -488,11 +493,41 @@
       return state.marks.get(num);
     }
 
+    function autoMarkCalled(num) {
+      const grid = getCartelGrid(num);
+      const marks = getMarks(num);
+      const calledSet = new Set(state.called);
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (r === 2 && c === 2) { marks[r][c] = true; continue; }
+          if (calledSet.has(grid[r][c])) marks[r][c] = true;
+        }
+      }
+    }
+
     function flattenMarks25(num) {
       const m = getMarks(num);
       const out = [];
       for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) out.push(r === 2 && c === 2 ? true : Boolean(m[r][c]));
       return out;
+    }
+
+    function findWinningLine(num) {
+      const grid = getCartelGrid(num);
+      const marks = getMarks(num);
+      const calledSet = new Set(state.called);
+      const ok = (r, c) => (r === 2 && c === 2) || (marks[r][c] && calledSet.has(grid[r][c]));
+
+      const lines = [];
+      for (let r = 0; r < 5; r++) lines.push([0,1,2,3,4].map((c) => [r, c]));
+      for (let c = 0; c < 5; c++) lines.push([0,1,2,3,4].map((r) => [r, c]));
+      lines.push([0,1,2,3,4].map((i) => [i, i]));
+      lines.push([0,1,2,3,4].map((i) => [i, 4 - i]));
+
+      for (const line of lines) {
+        if (line.every(([r, c]) => ok(r, c))) return line;
+      }
+      return null;
     }
 
     function renderPicker() {
@@ -518,7 +553,7 @@
       document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
     }
 
-    function renderCartelInto(containerId, num, interactive) {
+    function renderCartelInto(containerId, num, interactive, highlightWin = false) {
       const el = document.getElementById(containerId);
       el.innerHTML = "";
       const grid = getCartelGrid(num);
@@ -532,13 +567,14 @@
           btn.className = "c-cell";
           const isFree = r === 2 && c === 2;
           btn.textContent = isFree ? "★" : val;
-          if (isFree) btn.classList.add("free");
+          if (highlightWin && state.winningCells.has(`${r},${c}`)) btn.classList.add("win-line");
+          else if (isFree) btn.classList.add("free");
           else if (marks[r][c]) btn.classList.add("marked");
           if (!isFree && calledSet.has(val)) btn.classList.add("hint");
           if (interactive && !isFree) {
             btn.addEventListener("click", () => {
               marks[r][c] = !marks[r][c];
-              renderCartelInto("liveCartelGrid", state.selectedCartel, true);
+              renderCartelInto("liveCartelGrid", state.selectedCartel, true, true);
               verifyAndClaimBingo();
             });
           }
@@ -583,24 +619,19 @@
       try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); } catch (_) {}
     }
 
-    function localBingoCheck(num) {
-      const grid = getCartelGrid(num);
-      const marks = getMarks(num);
-      const calledSet = new Set(state.called);
-      const ok = (r, c) => (r === 2 && c === 2) || (marks[r][c] && calledSet.has(grid[r][c]));
-      for (let i = 0; i < 5; i++) {
-        if ([0,1,2,3,4].every((k) => ok(i, k)) || [0,1,2,3,4].every((k) => ok(k, i))) return true;
-      }
-      return [0,1,2,3,4].every((k) => ok(k, k)) || [0,1,2,3,4].every((k) => ok(k, 4 - k));
-    }
-
     async function verifyAndClaimBingo() {
       if (state.bingoShown) return;
-      if (!localBingoCheck(state.selectedCartel)) return;
+      const winLine = findWinningLine(state.selectedCartel);
+      if (!winLine) return;
+
       state.bingoShown = true;
+      state.winningCells = new Set(winLine.map(([r, c]) => `${r},${c}`));
       stopDraw();
 
-      let winners = [{ name: `Player ${state.userId}`, id: `#${state.selectedCartel}` }];
+      const players = Math.max(1, state.takenCartels.size);
+      const derash = Number((players * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
+      let winners = [{ name: `Player ${state.userId}`, id: `#${state.selectedCartel} (${derash} ETB)` }];
+
       if (SUPABASE_URL && SUPABASE_ANON_KEY) {
         try {
           const res = await rpcCall("claim_bingo", {
@@ -618,13 +649,15 @@
         } catch (_) {}
       }
 
+      renderCartelInto("liveCartelGrid", state.selectedCartel, true, true);
       document.getElementById("winnersTitle").textContent = `🏆 ${winners.length} PLAYER${winners.length > 1 ? "S" : ""} WON!`;
       document.getElementById("winnersRow").innerHTML = winners.map((w) =>
         `<div class="winner-pill"><strong>${w.name}</strong><span>${w.id}</span></div>`
       ).join("");
-      renderCartelInto("winCartelGrid", state.selectedCartel, false);
+      document.getElementById("winCartelLabel").textContent = `WINNING CARTEL #${state.selectedCartel}`;
+      renderCartelInto("winCartelGrid", state.selectedCartel, false, true);
       document.getElementById("bingoModal").classList.add("show");
-      speak("Bingo!");
+      speak(`Congra! Bingo! Cartela ${state.selectedCartel}`);
 
       let left = 5;
       const lbl = document.getElementById("nextRoundLbl");
@@ -645,7 +678,7 @@
     }
 
     function drawBall() {
-      if (state.called.length >= 75) return;
+      if (state.called.length >= 75 || state.bingoShown) return;
       let n;
       do { n = Math.floor(Math.random() * 75) + 1; } while (state.called.includes(n));
       state.called.push(n);
@@ -657,16 +690,17 @@
       ball.textContent = label;
       speak(label);
       renderMaster();
+      autoMarkCalled(state.selectedCartel);
       renderStats();
-      renderCartelInto("liveCartelGrid", state.selectedCartel, true);
+      renderCartelInto("liveCartelGrid", state.selectedCartel, true, true);
       verifyAndClaimBingo();
     }
 
     function startDraw() {
       stopDraw();
-      if (!state.autoOn) return;
+      if (!state.autoOn || state.bingoShown) return;
       drawBall();
-      state.drawTimer = setInterval(drawBall, 3200);
+      state.drawTimer = setInterval(drawBall, 2800);
     }
 
     function stopDraw() {
@@ -685,6 +719,7 @@
       state.called = [];
       state.current = null;
       state.marks.clear();
+      state.winningCells.clear();
       state.lockedCartels.clear();
       state.takenCartels.clear();
       state.bingoShown = false;
@@ -697,10 +732,11 @@
 
     function renderAll() {
       renderPicker();
+      autoMarkCalled(state.selectedCartel);
       renderStats();
       renderMaster();
-      renderCartelInto("lobbyCartelGrid", state.selectedCartel, false);
-      renderCartelInto("liveCartelGrid", state.selectedCartel, true);
+      renderCartelInto("lobbyCartelGrid", state.selectedCartel, false, false);
+      renderCartelInto("liveCartelGrid", state.selectedCartel, true, true);
     }
 
     document.getElementById("lockCardBtn").addEventListener("click", async () => {
