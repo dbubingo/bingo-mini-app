@@ -57,14 +57,15 @@
     }
     .win-banner {
       background: #14532d;
-      border: 1px solid #22c55e;
-      color: #dcfce7;
+      border: 2px solid #facc15;
+      color: #fef08a;
       border-radius: 10px;
       padding: 12px;
       text-align: center;
-      font-weight: 700;
+      font-weight: 800;
       margin-bottom: 12px;
       display: none;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.35);
     }
     .win-banner.show { display: block; }
     .grid {
@@ -81,11 +82,19 @@
       text-align: center;
       font-weight: 700;
       cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .cell.free, .cell.marked {
       background: #16a34a;
       border-color: #22c55e;
       color: #fff;
+    }
+    .cell.winner-cell {
+      background: #eab308;
+      border-color: #fef08a;
+      color: #0f172a;
+      transform: scale(1.05);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.85);
     }
     .row {
       display: grid;
@@ -112,6 +121,10 @@
       border: none;
       font-weight: 600;
       cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
     button.secondary { background: #334155; }
     .card-box {
@@ -157,6 +170,48 @@
     .status-box.ok { display: block; background: #14532d; color: #dcfce7; }
     .status-box.err { display: block; background: #7f1d1d; color: #fecaca; }
     .hint { font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #1e293b;
+      border: 2px solid #facc15;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 0 30px rgba(250, 204, 21, 0.45);
+      text-align: center;
+    }
+    .modal-card h2 {
+      margin: 0 0 8px;
+      color: #fef08a;
+      font-size: 24px;
+    }
+    .winner-meta {
+      font-size: 14px;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .winner-nums {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+      color: #fde68a;
+      word-break: break-word;
+      margin-bottom: 14px;
+    }
   </style>
 </head>
 <body>
@@ -215,6 +270,15 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="winnerModal">
+    <div class="modal-card">
+      <h2>🎉 እንኳን ደስ አለህ! (Congratulations!)</h2>
+      <div class="winner-meta" id="winnerMeta"></div>
+      <div class="winner-nums" id="winnerCardNums"></div>
+      <button id="modalResetBtn" type="button">አዲስ ዙር ጀምር (Reset 35s)</button>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
     const SUPABASE_KEY = "sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
@@ -237,7 +301,8 @@
     let pickTimer = null;
     let remainingPickSeconds = PICK_SECONDS;
     let roundStarted = false;
-    let gameWon = false;
+    let roundLocked = false;
+    let currentCardNums = [];
     const drawnPool = [];
     const selectedNumbers = new Set();
 
@@ -257,6 +322,38 @@
       window.speechSynthesis.speak(utter);
     }
 
+    function playCelebrationChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.12 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.12);
+          osc.stop(ctx.currentTime + i * 0.12 + 0.38);
+        });
+      } catch (_) {}
+    }
+
+    function setGameControlsDisabled(disabled) {
+      ["newCardBtn", "autoDrawBtn", "autoPickBtn", "clearPickBtn", "applyCustomCardBtn"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+      });
+      document.querySelectorAll("#pickerGrid .pick-btn").forEach((btn) => {
+        btn.disabled = disabled;
+      });
+    }
+
     function stopAutoDraw() {
       if (autoTimer) {
         clearInterval(autoTimer);
@@ -274,10 +371,10 @@
 
     function startAutoDrawLoop() {
       stopAutoDraw();
-      if (gameWon) return;
+      if (roundLocked) return;
       roundStarted = true;
       drawNumber();
-      if (!gameWon) {
+      if (!roundLocked) {
         autoTimer = setInterval(drawNumber, 3000);
         document.getElementById("autoDrawBtn").textContent = "Stop Auto Draw";
       }
@@ -296,6 +393,7 @@
     }
 
     function lockCardAndStartGame(autoFilled) {
+      if (roundLocked) return;
       stopPickTimer();
       if (selectedNumbers.size < 24) {
         fillRemainingAutoPicks();
@@ -319,6 +417,10 @@
       timerBox.textContent = `የመምረጫ ጊዜ፡ ${remainingPickSeconds}s`;
 
       pickTimer = setInterval(() => {
+        if (roundLocked) {
+          stopPickTimer();
+          return;
+        }
         remainingPickSeconds -= 1;
         if (remainingPickSeconds > 0) {
           timerBox.textContent = `የመምረጫ ጊዜ፡ ${remainingPickSeconds}s`;
@@ -329,64 +431,98 @@
       }, 1000);
     }
 
-    function checkBingoWin() {
+    function findWinningPatterns() {
       const cells = Array.from(document.querySelectorAll("#bingoGrid .cell"));
       if (cells.length !== 25) return null;
 
-      const isMarked = (r, c) => cells[r * 5 + c].classList.contains("marked");
-      const wins = [];
+      const idx = (r, c) => r * 5 + c;
+      const isMarked = (r, c) => cells[idx(r, c)].classList.contains("marked");
+      const labels = [];
+      const winningIndices = new Set();
 
       for (let r = 0; r < 5; r++) {
         if ([0, 1, 2, 3, 4].every((c) => isMarked(r, c))) {
-          wins.push(`ረድፍ ${r + 1}`);
+          labels.push(`ረድፍ ${r + 1}`);
+          [0, 1, 2, 3, 4].forEach((c) => winningIndices.add(idx(r, c)));
         }
       }
 
       for (let c = 0; c < 5; c++) {
         if ([0, 1, 2, 3, 4].every((r) => isMarked(r, c))) {
-          wins.push(`ዓምድ ${c + 1}`);
+          labels.push(`ዓምድ ${c + 1}`);
+          [0, 1, 2, 3, 4].forEach((r) => winningIndices.add(idx(r, c)));
         }
       }
 
       if ([0, 1, 2, 3, 4].every((i) => isMarked(i, i))) {
-        wins.push("ሰያፍ መስመር (↘)");
+        labels.push("ሰያፍ መስመር (↘)");
+        [0, 1, 2, 3, 4].forEach((i) => winningIndices.add(idx(i, i)));
       }
       if ([0, 1, 2, 3, 4].every((i) => isMarked(i, 4 - i))) {
-        wins.push("ሰያፍ መስመር (↙)");
+        labels.push("ሰያፍ መስመር (↙)");
+        [0, 1, 2, 3, 4].forEach((i) => winningIndices.add(idx(i, 4 - i)));
       }
 
       if (isMarked(0, 0) && isMarked(0, 4) && isMarked(4, 0) && isMarked(4, 4)) {
-        wins.push("4 ማዕዘኖች (4 Corners)");
+        labels.push("4 ማዕዘኖች (4 Corners)");
+        [idx(0, 0), idx(0, 4), idx(4, 0), idx(4, 4)].forEach((k) => winningIndices.add(k));
       }
 
-      if (wins.length === 0) return null;
-      return `BINGO! ተሟልቷል፡ ${wins.join(" + ")}`;
+      if (labels.length === 0) return null;
+      return { labels, winningIndices };
+    }
+
+    function stopGameAndCelebrate(winInfo) {
+      roundLocked = true;
+      stopAutoDraw();
+      stopPickTimer();
+      setGameControlsDisabled(true);
+
+      const cells = Array.from(document.querySelectorAll("#bingoGrid .cell"));
+      winInfo.winningIndices.forEach((i) => {
+        if (cells[i]) cells[i].classList.add("winner-cell");
+      });
+
+      const summary = `BINGO! ጨዋታው ቆሟል — ${winInfo.labels.join(" + ")}`;
+      const banner = document.getElementById("winBanner");
+      banner.textContent = `🎉 እንኳን ደስ አለህ! ${summary}`;
+      banner.classList.add("show");
+      document.getElementById("pickTimerBox").textContent = "ዙሩ ተጠናቋል (Winner Locked)";
+
+      const userId = getUserId();
+      document.getElementById("winnerMeta").innerHTML =
+        `አሸናፊ User ID: <strong>${userId}</strong><br/>` +
+        `ንድፍ: <strong>${winInfo.labels.join(" + ")}</strong><br/>` +
+        `የወጡ ቁጥሮች: <strong>${drawnPool.length}/60</strong>`;
+      document.getElementById("winnerCardNums").textContent =
+        `የአሸናፊው ካርድ (24 ቁጥሮች + FREE): ${currentCardNums.join(", ")}`;
+
+      document.getElementById("winnerModal").classList.add("show");
+      playCelebrationChime();
+      speak("Bingo! Congratulations!");
     }
 
     function evaluateWin() {
-      if (gameWon) return;
-      const winMsg = checkBingoWin();
-      if (winMsg) {
-        gameWon = true;
-        stopAutoDraw();
-        stopPickTimer();
-        const banner = document.getElementById("winBanner");
-        banner.textContent = winMsg;
-        banner.classList.add("show");
-        speak("Bingo!");
+      if (roundLocked) return;
+      const winInfo = findWinningPatterns();
+      if (winInfo) {
+        stopGameAndCelebrate(winInfo);
       }
     }
 
     function resetRoundUI() {
-      gameWon = false;
+      roundLocked = false;
       drawnPool.length = 0;
+      setGameControlsDisabled(false);
       document.getElementById("lastDraw").textContent = "Last Draw: -";
       const banner = document.getElementById("winBanner");
       banner.textContent = "";
       banner.classList.remove("show");
+      document.getElementById("winnerModal").classList.remove("show");
     }
 
     function renderCardFromNumbers(nums24, restartTimer = true) {
+      currentCardNums = nums24.slice(0, 24);
       resetRoundUI();
       const grid = document.getElementById("bingoGrid");
       grid.innerHTML = "";
@@ -401,10 +537,11 @@
             cell.dataset.free = "1";
             cell.classList.add("free", "marked");
           } else {
-            const val = nums24[idx++];
+            const val = currentCardNums[idx++];
             cell.textContent = String(val);
             cell.dataset.num = String(val);
             cell.onclick = () => {
+              if (roundLocked) return;
               cell.classList.toggle("marked");
               evaluateWin();
             };
@@ -416,6 +553,7 @@
     }
 
     function generateRandomCard() {
+      if (roundLocked) return;
       const pool = [];
       for (let n = 1; n <= 60; n++) pool.push(n);
       pool.sort(() => Math.random() - 0.5);
@@ -453,6 +591,7 @@
         btn.dataset.num = String(n);
         btn.textContent = String(n);
         btn.onclick = () => {
+          if (roundLocked) return;
           const box = document.getElementById("pickerStatus");
           box.className = "status-box";
           if (selectedNumbers.has(n)) {
@@ -476,7 +615,7 @@
     }
 
     function drawNumber() {
-      if (gameWon) return null;
+      if (roundLocked) return null;
       if (drawnPool.length >= 60) drawnPool.length = 0;
       let num;
       do {
@@ -512,6 +651,16 @@
       } catch (_) {}
     }
 
+    function resetToNewRound() {
+      stopAutoDraw();
+      resetRoundUI();
+      document.querySelectorAll("#bingoGrid .cell").forEach((cell) => {
+        cell.classList.remove("winner-cell");
+        if (!cell.dataset.free) cell.classList.remove("marked");
+      });
+      startPickCountdown();
+    }
+
     document.getElementById("newCardBtn").onclick = generateRandomCard;
     document.getElementById("refreshBtn").onclick = loadBalance;
     document.getElementById("voiceBtn").onclick = (e) => {
@@ -519,25 +668,20 @@
       e.target.textContent = `Voice: ${voiceEnabled ? "ON" : "OFF"}`;
     };
     document.getElementById("autoDrawBtn").onclick = () => {
+      if (roundLocked) return;
       if (autoTimer) {
         stopAutoDraw();
       } else {
         stopPickTimer();
-        if (gameWon) resetRoundUI();
         startAutoDrawLoop();
       }
     };
 
-    document.getElementById("resetGameBtn").onclick = () => {
-      stopAutoDraw();
-      resetRoundUI();
-      document.querySelectorAll("#bingoGrid .cell").forEach((cell) => {
-        if (!cell.dataset.free) cell.classList.remove("marked");
-      });
-      startPickCountdown();
-    };
+    document.getElementById("resetGameBtn").onclick = resetToNewRound;
+    document.getElementById("modalResetBtn").onclick = resetToNewRound;
 
     document.getElementById("autoPickBtn").onclick = () => {
+      if (roundLocked) return;
       const pool = [];
       for (let n = 1; n <= 60; n++) pool.push(n);
       pool.sort(() => Math.random() - 0.5);
@@ -548,6 +692,7 @@
     };
 
     document.getElementById("clearPickBtn").onclick = () => {
+      if (roundLocked) return;
       selectedNumbers.clear();
       updatePickerUI();
       document.getElementById("pickerStatus").className = "status-box";
@@ -555,6 +700,7 @@
     };
 
     document.getElementById("applyCustomCardBtn").onclick = () => {
+      if (roundLocked) return;
       const box = document.getElementById("pickerStatus");
       if (selectedNumbers.size !== 24) {
         box.textContent = `እባክህ በትክክል 24 ቁጥሮች ምረጥ (አሁን ${selectedNumbers.size} መርጠሃል)።`;
