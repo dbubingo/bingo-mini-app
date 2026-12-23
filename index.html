@@ -1,6 +1,5 @@
-
 <!DOCTYPE html>
- lang="en">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -95,6 +94,21 @@
       margin: 0 0 10px;
       font-size: 18px;
     }
+    .payment-box {
+      background: #1e3a8a;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      border: 1px solid #3b82f6;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .payment-box strong.title {
+      color: #93c5fd;
+      display: block;
+      margin-bottom: 4px;
+    }
     .status-box {
       margin-top: 10px;
       padding: 10px;
@@ -144,6 +158,12 @@
 
     <div class="card">
       <h2>Telebirr Deposit</h2>
+      <div class="payment-box">
+        <strong class="title">⚠️ በTelebirr ገንዘብ ለማስገባት</strong>
+        ወደ ስልክ ቁጥር: <strong style="color: #fff; font-size: 16px;">0928444431</strong> (Samuel)<br />
+        በTelebirr ብር ከላኩ በኋላ የደረሰኝ ቁጥር (TX ID) ከታች ያስገቡ!
+      </div>
+
       <form id="telebirrForm">
         <input id="userIdInput" type="text" placeholder="Telegram User ID (optional if in Telegram)" />
         <input id="amountInput" type="number" step="0.01" min="1" placeholder="Amount (ETB)" required />
