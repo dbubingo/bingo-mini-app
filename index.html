@@ -3,21 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DBU BINGO ONLINE (1-75)</title>
+  <title>Bingo dbu</title>
   <style>
     :root {
-      --bg: #1b1234;
-      --panel: #2b1f4d;
-      --panel-2: #382863;
-      --text: #f8f9fa;
-      --muted: #cbbfe8;
-      --accent: #f59f00;
-      --ok: #12b886;
-      --danger: #e03131;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --btn: #2563eb;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #991b1b;
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       font-family: system-ui, -apple-system, sans-serif;
@@ -25,381 +21,203 @@
       color: var(--text);
       padding: 12px;
     }
-
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
       gap: 8px;
+      margin-bottom: 12px;
+    }
+    .cell {
+      background: #334155;
+      border-radius: 10px;
+      padding: 14px 0;
+      text-align: center;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .cell.marked { background: #16a34a; }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
       margin-bottom: 10px;
     }
-
-    .title {
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .balance {
-      background: var(--panel-2);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 13px;
-      color: #63e6be;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .stat {
-      background: var(--panel);
-      border-radius: 10px;
-      padding: 8px 4px;
-      text-align: center;
-    }
-
-    .stat small {
-      display: block;
-      color: var(--muted);
-      font-size: 10px;
-      margin-bottom: 2px;
-    }
-
-    .stat strong {
-      font-size: 13px;
-      color: #ffd43b;
-    }
-
-    .grid-main {
-      display: grid;
-      grid-template-columns: 1.35fr 0.95fr;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .card-box {
-      background: var(--panel);
-      border-radius: 14px;
-      padding: 10px;
-      min-height: 290px;
-    }
-
-    .bingo-head {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .bingo-head div {
-      text-align: center;
-      font-weight: 800;
-      padding: 7px 0;
-      border-radius: 8px;
-      color: #fff;
-    }
-
-    .b { background: #1d8cf8; }
-    .i { background: #4c6ef5; }
-    .n { background: #845ef7; }
-    .g { background: #12b886; }
-    .o { background: #f76707; }
-
-    .side-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .call-ring {
-      background: var(--panel);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .ring {
-      width: 96px;
-      height: 96px;
-      border-radius: 50%;
-      border: 5px solid var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      font-weight: 800;
-    }
-
-    .auto-box {
-      background: var(--panel);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700;
-      font-size: 13px;
-    }
-
-    .timer-box {
-      background: var(--panel);
-      border-radius: 14px;
-      padding: 14px 10px;
-      text-align: center;
-      flex: 1;
-    }
-
-    .timer {
-      font-size: 26px;
-      font-weight: 800;
-      color: #ffd43b;
-      margin-bottom: 6px;
-    }
-
-    .hint {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-
-    .actions {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
     button {
+      width: 100%;
       border: 0;
       border-radius: 10px;
-      padding: 11px 8px;
-      font-weight: 800;
+      padding: 13px;
+      font-weight: 700;
+      font-size: 15px;
       color: #fff;
+      background: var(--btn);
       cursor: pointer;
     }
-
-    .btn-leave { background: var(--danger); }
-    .btn-refresh { background: var(--panel-2); }
-    .btn-card { background: #5f3dc4; }
-
-    .selector {
-      background: var(--panel);
-      border-radius: 14px;
-      padding: 12px;
+    .banner {
+      background: #2563eb;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      line-height: 1.5;
+      margin: 12px 0;
+      font-weight: 600;
     }
-
-    .selector-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    input[type="number"] {
-      flex: 1;
-      padding: 10px;
+    input {
+      width: 100%;
+      padding: 13px;
       border-radius: 10px;
-      border: 1px solid #5c4994;
-      background: var(--bg);
+      border: 1px solid #475569;
+      background: #0f172a;
       color: #fff;
       font-size: 15px;
+      margin-bottom: 10px;
     }
-
-    .btn-pick {
-      background: var(--ok);
-      padding: 10px 16px;
-    }
-
-    .card-modal {
-      display: none;
+    .status {
       margin-top: 10px;
-      background: var(--bg);
-      border-radius: 12px;
-      padding: 10px;
-    }
-
-    .grid-5x5 {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .cell-5x5 {
-      background: var(--panel-2);
-      border-radius: 8px;
-      padding: 10px 0;
-      text-align: center;
-      font-weight: 700;
+      padding: 12px;
+      border-radius: 10px;
       font-size: 14px;
+      display: none;
     }
-
-    .cell-5x5.marked {
-      background: var(--ok);
-      color: #fff;
-    }
+    .status.error { display: block; background: var(--danger); }
+    .status.ok { display: block; background: #166534; }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="title">DBU BINGO ONLINE (1–75)</div>
-    <div class="balance" id="balanceText">0 ETB</div>
+  <div class="panel">
+    <div class="card-grid" id="bingoCard"></div>
+    <div class="row-2">
+      <button id="newCardBtn" type="button">New Card</button>
+      <button id="voiceBtn" type="button">Voice: ON</button>
+    </div>
+    <button id="autoDrawBtn" type="button">Auto Draw</button>
   </div>
 
-  <div class="stats">
-    <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
-    <div class="stat"><small>Players</small><strong id="playersCount">1</strong></div>
-    <div class="stat"><small>Bet</small><strong id="betAmount">10</strong></div>
-    <div class="stat"><small>Derash 25%</small><strong id="derashAmount">2.5</strong></div>
-    <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
-  </div>
-
-  <div class="grid-main">
-    <div class="card-box">
-      <div class="bingo-head">
-        <div class="b">B</div>
-        <div class="i">I</div>
-        <div class="n">N</div>
-        <div class="g">G</div>
-        <div class="o">O</div>
-      </div>
-      <div id="calledList" class="hint">ቁጥሮች ሲጠሩ እዚህ ይታያሉ።</div>
+  <div class="panel">
+    <h3 style="margin-top:0;">Telebirr Deposit</h3>
+    <div class="banner">
+      ⚠️ በTelebirr ገንዘብ ለማስገባት<br />
+      ወደ ስልክ ቁጥር: 0928444431 (Samuel)<br />
+      በTelebirr ብር ከላኩ በኋላ የደረሰኝ ቁጥር (TX ID) ከታች ያስገቡ!
     </div>
-
-    <div class="side-panel">
-      <div class="call-ring">
-        <div class="ring" id="currentCall">-</div>
-      </div>
-      <div class="auto-box">
-        <span>AUTOMATIC</span>
-        <input type="checkbox" id="autoMark" checked />
-      </div>
-      <div class="timer-box">
-        <div class="timer" id="timerText">35s</div>
-        <div class="hint">1 ካርድ (5×5) በቁጥር ምረጥ። ጊዜ ሲያልቅ ጨዋታው ይጀምራል።</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="actions">
-    <button class="btn-leave" id="leaveBtn">LEAVE</button>
-    <button class="btn-refresh" id="refreshBtn">REFRESH</button>
-    <button class="btn-card" id="cardViewBtn">CARD VIEW</button>
-  </div>
-
-  <div class="selector">
-    <label for="cardInput">የካርድ ቁጥር ብቻ ምረጥ (1–200) — <strong id="selectedCardLabel">#1</strong></label>
-    <div class="selector-row">
-      <input type="number" id="cardInput" min="1" max="200" value="1" />
-      <button class="btn-pick" id="selectCardBtn">ምረጥ</button>
-    </div>
-
-    <div class="card-modal" id="cardModal">
-      <div class="hint">የተመረጠ ካርድ: <strong id="modalCardTitle">#1</strong></div>
-      <div class="grid-5x5" id="grid5x5"></div>
-    </div>
+    <form id="depositForm">
+      <input id="tgId" type="text" placeholder="Telegram ID" value="6049285752" required />
+      <input id="amount" type="number" placeholder="Amount (ETB)" value="50" required />
+      <input id="txId" type="text" placeholder="TX ID" value="DLN91BGTHF" required />
+      <button type="submit">Submit Deposit</button>
+    </form>
+    <div id="statusBox" class="status"></div>
   </div>
 
   <script>
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
+    // የSupabase / Backend endpoint-ህን እዚህ አስገባ (GitHub Pages ላይ POST አይሰራም -> HTTP 405)
+    const DEPOSIT_ENDPOINT = "";
+    const SUPABASE_ANON_KEY = "";
 
-    let selectedCard = 1;
-    let countdown = 35;
-    let calledNumbers = [];
+    let voiceOn = true;
+    let autoTimer = null;
+    let drawn = [];
 
-    function generateCard5x5(cardNum) {
-      const ranges = [
-        [1, 15],
-        [16, 30],
-        [31, 45],
-        [46, 60],
-        [61, 75]
-      ];
-      const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
-      let seed = cardNum * 97 + 13;
-
-      for (let col = 0; col < 5; col++) {
-        const [min, max] = ranges[col];
+    function makeCard() {
+      const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+      const cols = ranges.map(([min, max]) => {
         const pool = [];
         for (let n = min; n <= max; n++) pool.push(n);
-
-        for (let row = 0; row < 5; row++) {
-          if (col === 2 && row === 2) {
-            grid[row][col] = "FREE";
-            continue;
-          }
-          seed = (seed * 1103515245 + 12345) % 2147483647;
-          const idx = seed % pool.length;
-          grid[row][col] = pool.splice(idx, 1)[0];
-        }
-      }
-      return grid;
-    }
-
-    function renderCard5x5() {
-      const container = document.getElementById("grid5x5");
-      const grid = generateCard5x5(selectedCard);
-      const calledSet = new Set(calledNumbers);
-      container.innerHTML = "";
-
+        pool.sort(() => Math.random() - 0.5);
+        return pool.slice(0, 5);
+      });
+      const grid = document.getElementById("bingoCard");
+      grid.innerHTML = "";
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
-          const val = grid[r][c];
           const el = document.createElement("div");
-          el.className = "cell-5x5";
-          if (val === "FREE" || (document.getElementById("autoMark").checked && calledSet.has(val))) {
-            el.classList.add("marked");
-          }
+          el.className = "cell";
+          const val = (r === 2 && c === 2) ? "FREE" : cols[c][r];
           el.textContent = val;
-          container.appendChild(el);
+          if (val === "FREE" || drawn.includes(val)) el.classList.add("marked");
+          grid.appendChild(el);
         }
       }
-      document.getElementById("modalCardTitle").textContent = `#${selectedCard}`;
     }
 
-    function selectCard(num) {
-      const parsed = Math.max(1, Math.min(200, Number(num) || 1));
-      selectedCard = parsed;
-      document.getElementById("cardInput").value = parsed;
-      document.getElementById("selectedCardLabel").textContent = `#${parsed}`;
-      renderCard5x5();
+    function speak(text) {
+      if (!voiceOn || !("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(String(text));
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
     }
 
-    document.getElementById("selectCardBtn").addEventListener("click", () => {
-      selectCard(document.getElementById("cardInput").value);
+    function drawOne() {
+      if (drawn.length >= 75) return;
+      let n;
+      do { n = Math.floor(Math.random() * 75) + 1; } while (drawn.includes(n));
+      drawn.push(n);
+      speak(n);
+      makeCard();
+    }
+
+    document.getElementById("newCardBtn").addEventListener("click", () => {
+      drawn = [];
+      makeCard();
     });
 
-    document.getElementById("cardViewBtn").addEventListener("click", () => {
-      const modal = document.getElementById("cardModal");
-      modal.style.display = modal.style.display === "block" ? "none" : "block";
-      renderCard5x5();
+    document.getElementById("voiceBtn").addEventListener("click", (e) => {
+      voiceOn = !voiceOn;
+      e.target.textContent = `Voice: ${voiceOn ? "ON" : "OFF"}`;
     });
 
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      countdown = 35;
-      document.getElementById("timerText").textContent = `${countdown}s`;
-      renderCard5x5();
+    document.getElementById("autoDrawBtn").addEventListener("click", (e) => {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        e.target.textContent = "Auto Draw";
+      } else {
+        drawOne();
+        autoTimer = setInterval(drawOne, 3500);
+        e.target.textContent = "Stop Auto Draw";
+      }
     });
 
-    document.getElementById("leaveBtn").addEventListener("click", () => {
-      if (tg) tg.close();
+    document.getElementById("depositForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const box = document.getElementById("statusBox");
+      if (!DEPOSIT_ENDPOINT) {
+        box.className = "status error";
+        box.textContent = "Failed to save deposit: endpoint is not configured (HTTP 405 fix needed).";
+        return;
+      }
+      try {
+        const payload = {
+          telegram_id: document.getElementById("tgId").value.trim(),
+          amount: Number(document.getElementById("amount").value),
+          tx_id: document.getElementById("txId").value.trim()
+        };
+        const headers = { "Content-Type": "application/json" };
+        if (SUPABASE_ANON_KEY) {
+          headers["apikey"] = SUPABASE_ANON_KEY;
+          headers["Authorization"] = `Bearer ${SUPABASE_ANON_KEY}`;
+        }
+        const res = await fetch(DEPOSIT_ENDPOINT, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        box.className = "status ok";
+        box.textContent = "Deposit submitted successfully.";
+      } catch (err) {
+        box.className = "status error";
+        box.textContent = `Failed to save deposit: ${err.message}`;
+      }
     });
 
-    setInterval(() => {
-      countdown = countdown > 0 ? countdown - 1 : 35;
-      document.getElementById("timerText").textContent = `${countdown}s`;
-    }, 1000);
-
-    renderCard5x5();
+    makeCard();
   </script>
 </body>
 </html>
