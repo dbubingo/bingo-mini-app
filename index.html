@@ -2,180 +2,225 @@
 <html lang="am">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DBU BINGO ONLINE (1-75)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DBU BINGO</title>
   <style>
     :root {
-      --bg: #151226;
-      --panel: #251d42;
-      --panel-2: #352a5c;
-      --card: #433770;
-      --text: #f8fafc;
+      --bg: #1c1638;
+      --panel: #2b2250;
+      --panel-2: #382c64;
+      --card: #4a3f7a;
+      --border: #5a4a94;
+      --text: #ffffff;
       --muted: #b7aed8;
       --gold: #facc15;
-      --ok: #16a34a;
+      --ok: #10b981;
       --warn: #f97316;
-      --danger: #ef4444;
+      --danger: #f87171;
       --btn: #2563eb;
     }
-    * { box-sizing: border-box; }
-    body {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
       margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
       font-family: system-ui, -apple-system, sans-serif;
-      background: linear-gradient(180deg, #1b1533 0%, var(--bg) 100%);
+      background: linear-gradient(180deg, #211942 0%, var(--bg) 100%);
       color: var(--text);
-      padding: 10px 10px 84px;
     }
+
+    /* Full screen flex layout matching the screenshot */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    /* Top 5 stat cards */
     .stats {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: 1.3fr 0.95fr 0.7fr 0.95fr 0.7fr;
       gap: 6px;
-      margin-bottom: 10px;
+      flex-shrink: 0;
     }
     .stat {
-      background: var(--panel);
-      border: 1px solid #53438a;
+      background: rgba(56, 44, 100, 0.85);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 7px 4px;
+      padding: 6px 3px;
       text-align: center;
+      line-height: 1.25;
     }
     .stat small { display: block; color: var(--muted); font-size: 10px; font-weight: 700; }
-    .stat strong { font-size: 13px; color: var(--gold); }
+    .stat strong { font-size: 13px; color: #ffffff; font-weight: 900; }
 
+    /* Center 2-column area */
     .main-grid {
       display: grid;
-      grid-template-columns: 1.18fr 0.82fr;
+      grid-template-columns: 1.02fr 0.98fr;
       gap: 8px;
-      align-items: start;
-      margin-bottom: 10px;
+      flex: 1;
+      min-height: 0;
     }
-    .master-panel, .side-panel, .panel {
-      background: var(--panel);
-      border: 1px solid #4c3d82;
+
+    /* Left: 1-75 Master Board */
+    .master-panel {
+      background: rgba(43, 34, 80, 0.85);
+      border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 8px;
-      margin-bottom: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
     .bingo-cols {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 4px;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
+      flex-shrink: 0;
     }
     .col-hdr {
       text-align: center;
       font-weight: 900;
       font-size: 13px;
-      padding: 7px 0;
-      border-radius: 8px;
+      padding: 6px 0;
+      border-radius: 7px;
       color: #fff;
     }
     .c-b { background: #1d8cf8; }
     .c-i { background: #4c6ef5; }
     .c-n { background: #9333ea; }
-    .c-g { background: #16a34a; }
+    .c-g { background: #10b981; }
     .c-o { background: #f97316; }
 
     .master-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
+      grid-template-rows: repeat(15, minmax(0, 1fr));
+      gap: 3px;
+      flex: 1;
+      min-height: 0;
     }
     .m-cell {
       background: var(--card);
-      color: #e2e8f0;
-      border-radius: 7px;
-      padding: 7px 0;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
+      color: #f1f5f9;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
     }
     .m-cell.called {
       background: var(--warn);
       color: #fff;
-      font-weight: 900;
-      box-shadow: 0 0 0 1px #fed7aa inset;
     }
     .m-cell.latest {
       background: var(--ok);
       color: #fff;
-      font-weight: 900;
-      box-shadow: 0 0 0 2px var(--gold);
+      box-shadow: 0 0 0 1.5px var(--gold) inset;
     }
 
+    /* Right Panel */
     .side-panel {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-bottom: 0;
+      gap: 8px;
+      min-height: 0;
     }
-    .recent-row {
+    .recent-bar {
+      background: rgba(56, 44, 100, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px;
       display: flex;
       align-items: center;
       gap: 5px;
-      flex-wrap: wrap;
+      flex-shrink: 0;
+      min-height: 44px;
+    }
+    .recent-chips {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      overflow: hidden;
     }
     .recent-chip {
-      border-radius: 999px;
-      padding: 5px 8px;
-      font-size: 11px;
-      font-weight: 900;
-      color: #fff;
-      background: var(--ok);
-    }
-    .recent-chip.alt { background: var(--warn); }
-    .recent-chip.b { background: #1d8cf8; }
-    .recent-chip.i { background: #4c6ef5; }
-    .recent-chip.n { background: #9333ea; }
-    .voice-icon-btn {
-      margin-left: auto;
-      background: transparent;
-      border: 0;
-      color: #fff;
-      font-size: 18px;
-      cursor: pointer;
-      padding: 2px 6px;
-    }
-
-    .ball-box {
-      background: var(--panel-2);
-      border-radius: 14px;
-      padding: 18px 8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 112px;
+      font-size: 9px;
+      font-weight: 900;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .chip-b { background: #1d8cf8; }
+    .chip-i { background: #4c6ef5; }
+    .chip-n { background: #9333ea; }
+    .chip-g { background: #10b981; }
+    .chip-o { background: #f97316; }
+
+    .voice-icon-btn {
+      background: transparent;
+      border: 0;
+      color: #cbd5e1;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .ball-box {
+      background: rgba(56, 44, 100, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     .ball {
-      width: 78px;
-      height: 78px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
       background: #f8fafc;
-      color: #312e81;
+      color: #1e293b;
       border: 5px solid var(--gold);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      font-size: 20px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      font-size: 18px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
 
     .auto-row {
-      background: var(--panel-2);
+      background: rgba(56, 44, 100, 0.85);
+      border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
     }
     .switch {
       position: relative;
-      width: 46px;
-      height: 24px;
+      width: 44px;
+      height: 22px;
       display: inline-block;
     }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -190,8 +235,8 @@
     .slider::before {
       content: "";
       position: absolute;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       left: 3px;
       top: 3px;
       border-radius: 50%;
@@ -201,308 +246,315 @@
     .switch input:checked + .slider { background: var(--ok); }
     .switch input:checked + .slider::before { transform: translateX(22px); }
 
-    .watch-box {
-      background: var(--panel-2);
+    /* Right bottom big area: WATCHING ONLY or Player's Cartela */
+    .stage-box {
+      background: rgba(43, 34, 80, 0.85);
+      border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 20px 12px;
-      min-height: 230px;
+      padding: 10px 8px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      gap: 10px;
     }
     .watch-title {
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 900;
       line-height: 1.25;
-      color: #e2e8f0;
+      color: #f1f5f9;
+      margin-bottom: 8px;
     }
     .watch-sub {
-      font-size: 13px;
-      line-height: 1.55;
+      font-size: 12px;
+      line-height: 1.6;
       color: #cbd5e1;
       font-weight: 600;
     }
-
-    .cartela-toolbar {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .cartela-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 5px;
-      max-height: 155px;
-      overflow-y: auto;
-      background: #17122b;
-      padding: 7px;
-      border-radius: 10px;
-      margin-bottom: 8px;
-    }
-    .cartela-item {
-      border: 0;
-      border-radius: 8px;
-      padding: 7px 4px;
-      background: var(--card);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .cartela-item.preview { outline: 2px solid #38bdf8; }
-    .cartela-item.mine { background: var(--ok); }
-    .cartela-item:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    input {
+    .stage-cards {
       width: 100%;
-      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      justify-content: flex-start;
+    }
+    .mini-card {
+      background: #1a1433;
+      border: 1px solid var(--border);
       border-radius: 10px;
-      border: 1px solid #5b4b96;
-      background: #17122b;
-      color: #fff;
-      font-size: 14px;
+      padding: 5px;
+      width: 100%;
     }
-    #cardsWrap {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      align-items: start;
-      margin-bottom: 8px;
-    }
-    .card-box {
-      background: #17122b;
-      border-radius: 12px;
-      padding: 8px;
-      min-width: 0;
-    }
-    .card-box-head {
+    .mini-card-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 4px;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      margin-bottom: 6px;
+      color: var(--gold);
+      margin-bottom: 4px;
     }
-    .card-grid {
+    .mini-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
+      gap: 2px;
     }
     .cell {
       border: 0;
-      border-radius: 7px;
-      padding: 9px 0;
+      border-radius: 4px;
+      padding: 5px 0;
       background: var(--card);
       color: #fff;
-      font-weight: 700;
-      font-size: 12px;
+      font-size: 10px;
+      font-weight: 800;
       cursor: pointer;
     }
     .cell.called-hint {
-      outline: 2px solid var(--gold);
-      font-weight: 900;
-      font-size: 13px;
+      outline: 1.5px solid var(--gold);
       color: #fef08a;
       background: #5b3a82;
     }
     .cell.marked {
       background: var(--ok);
       color: #fff;
-      font-weight: 900;
-    }
-    .cell.marked.called-hint {
-      outline: 2px solid #ffffff;
-      box-shadow: 0 0 0 2px var(--gold);
-    }
-    @media (max-width: 420px) {
-      .card-grid { gap: 3px; }
-      .cell { padding: 8px 0; font-size: 11px; border-radius: 6px; }
     }
 
-    .banner {
-      background: var(--btn);
-      border-radius: 12px;
-      padding: 11px;
-      text-align: center;
-      line-height: 1.5;
-      margin-bottom: 10px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    form input { margin-bottom: 8px; }
-    .status {
-      margin-top: 8px;
-      padding: 9px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 700;
-      display: none;
-    }
-    .status.error { display: block; background: #991b1b; }
-    .status.ok { display: block; background: #166534; }
-
+    /* Bottom 3 Buttons */
     .bottom-bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: #1b1433;
-      border-top: 1px solid #4c3d82;
-      padding: 8px 10px;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 8px;
-      z-index: 50;
+      flex-shrink: 0;
     }
-    .bottom-bar button, .panel button {
+    .bottom-bar button {
       border: 0;
       border-radius: 10px;
-      padding: 11px 8px;
+      padding: 12px 6px;
       font-size: 12px;
       font-weight: 900;
+      letter-spacing: 0.4px;
       color: #fff;
       cursor: pointer;
     }
     .btn-leave { background: var(--danger); }
-    .btn-refresh { background: #64748b; }
-    .btn-watch { background: #4c3d82; color: #cbd5e1; }
-    .btn-watch.active { background: var(--ok); color: #fff; }
-    .btn-ok { background: var(--ok); }
-    .btn-primary { background: var(--btn); }
+    .btn-refresh { background: #3f3668; border: 1px solid var(--border); }
+    .btn-status { background: #3f3668; color: #94a3b8; border: 1px solid var(--border); }
+    .btn-status.active { background: var(--ok); color: #fff; }
+    .btn-status.lobby { background: var(--btn); color: #fff; }
 
-    .congra-backdrop {
+    /* Modal (Cartela Picker / Deposit / Congra) */
+    .modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(10, 8, 24, 0.85);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
       z-index: 999;
     }
-    .congra-backdrop.show { display: flex; }
-    .congra-card {
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
       width: 100%;
-      max-width: 350px;
-      background: linear-gradient(160deg, #2b1f4d, #1b1234);
-      border: 2px solid var(--gold);
-      border-radius: 18px;
-      padding: 20px 16px;
-      text-align: center;
+      max-width: 360px;
+      max-height: 85dvh;
+      overflow-y: auto;
+      background: #231b42;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      color: #fff;
     }
-    .congra-card h2 { margin: 8px 0; color: var(--gold); }
-    .congra-actions {
+    .modal-card h3 { margin: 0 0 10px; font-size: 15px; color: var(--gold); text-align: center; }
+    .cartela-toolbar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 12px;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      margin-bottom: 8px;
     }
+    .cartela-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #17122b;
+      padding: 6px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .cartela-item {
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 2px;
+      background: var(--card);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cartela-item.mine { background: var(--ok); }
+    .cartela-item.preview { outline: 2px solid #38bdf8; }
+    .cartela-item:disabled { opacity: 0.4; }
+    input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #17122b;
+      color: #fff;
+      font-size: 13px;
+    }
+    .m-btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      width: 100%;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .banner {
+      background: var(--btn);
+      border-radius: 10px;
+      padding: 9px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .status-msg {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .status-msg.ok { display: block; background: #166534; }
+    .status-msg.error { display: block; background: #991b1b; }
   </style>
 </head>
 <body>
-  <div class="stats">
-    <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
-    <div class="stat"><small>Players</small><strong id="playersCount">0</strong></div>
-    <div class="stat"><small>Bet</small><strong id="betAmount">50</strong></div>
-    <div class="stat"><small>Derash</small><strong id="derashAmount">0</strong></div>
-    <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
-  </div>
+  <div class="app">
+    <!-- Top Stats Bar -->
+    <div class="stats">
+      <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
+      <div class="stat"><small>Players</small><strong id="playersCount">0</strong></div>
+      <div class="stat"><small>Bet</small><strong id="betAmount">50</strong></div>
+      <div class="stat"><small>Derash</small><strong id="derashAmount">0</strong></div>
+      <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
+    </div>
 
-  <div class="main-grid">
-    <section class="master-panel">
-      <div class="bingo-cols">
-        <div class="col-hdr c-b">B</div>
-        <div class="col-hdr c-i">I</div>
-        <div class="col-hdr c-n">N</div>
-        <div class="col-hdr c-g">G</div>
-        <div class="col-hdr c-o">O</div>
-      </div>
-      <div id="masterGrid" class="master-grid"></div>
-    </section>
-
-    <aside class="side-panel">
-      <div class="recent-row">
-        <div id="recentChips" class="recent-row"></div>
-        <button type="button" class="voice-icon-btn" id="voiceToggleBtn" title="Voice">🔊</button>
-      </div>
-
-      <div class="ball-box">
-        <div class="ball" id="currentBall">-</div>
-      </div>
-
-      <div class="auto-row">
-        <span>AUTOMATIC</span>
-        <label class="switch">
-          <input type="checkbox" id="autoSwitch" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="watch-box" id="watchBox">
-        <div class="watch-title">WATCHING<br />ONLY</div>
-        <div class="watch-sub" id="watchSub">
-          የመጠበቂያ ጊዜ: <strong id="timerText">30s</strong><br />
-          ካርቴላ ሳትይዝ ከገባህ ወይም ጨዋታው ከጀመረ እዚህ ይጠብቁ።
+    <!-- Main 2-Column Area -->
+    <div class="main-grid">
+      <!-- Left: 1-75 Master Board -->
+      <section class="master-panel">
+        <div class="bingo-cols">
+          <div class="col-hdr c-b">B</div>
+          <div class="col-hdr c-i">I</div>
+          <div class="col-hdr c-n">N</div>
+          <div class="col-hdr c-g">G</div>
+          <div class="col-hdr c-o">O</div>
         </div>
+        <div id="masterGrid" class="master-grid"></div>
+      </section>
+
+      <!-- Right: Recent, Ball, Automatic, Watching Only / Active Cartela -->
+      <aside class="side-panel">
+        <div class="recent-bar">
+          <div id="recentChips" class="recent-chips"></div>
+          <button type="button" class="voice-icon-btn" id="voiceToggleBtn" title="Voice">🔊</button>
+        </div>
+
+        <div class="ball-box">
+          <div class="ball" id="currentBall">-</div>
+        </div>
+
+        <div class="auto-row">
+          <span>AUTOMATIC</span>
+          <label class="switch">
+            <input type="checkbox" id="autoSwitch" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="stage-box" id="stageBox">
+          <div class="watch-title">WATCHING<br />ONLY</div>
+          <div class="watch-sub">
+            የዚህ ዙር ጨዋታ ተጀምሯል። አዲስ ዙር እስኪጀምር እዚህ ይጠብቁ።
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom 3 Buttons -->
+    <div class="bottom-bar">
+      <button type="button" class="btn-leave" id="leaveBtn">LEAVE</button>
+      <button type="button" class="btn-refresh" id="refreshBtn">REFRESH</button>
+      <button type="button" class="btn-status lobby" id="actionBtn">PICK CARD</button>
+    </div>
+  </div>
+
+  <!-- Cartela Picker & Deposit Modal -->
+  <div id="pickerModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Cartela ምረጥ (1–200) | Timer: <span id="modalTimer">30s</span></h3>
+      <div class="cartela-toolbar">
+        <input id="cartelaSearch" type="number" min="1" max="200" placeholder="Cartela ፈልግ (1–200)..." />
+        <button type="button" class="m-btn" style="background:var(--ok);width:auto;padding:0 12px;" id="lockCartelaBtn">ያዝ (Max 2)</button>
       </div>
-    </aside>
-  </div>
-
-  <div class="panel" id="lobbyPanel">
-    <div class="cartela-toolbar">
-      <input id="cartelaSearch" type="number" min="1" max="200" placeholder="Cartela ፈልግ (1–200)..." />
-      <button type="button" class="btn-ok" id="lockCartelaBtn">ያዝ (Max 2)</button>
+      <div id="cartelaGrid" class="cartela-grid"></div>
+      <div class="row-2">
+        <button type="button" class="m-btn" style="background:var(--btn);" id="openDepositBtn">Telebirr Deposit</button>
+        <button type="button" class="m-btn" style="background:#475569;" id="closePickerBtn">Close</button>
+      </div>
+      <div id="gameStatus" class="status-msg"></div>
     </div>
-    <div id="cartelaGrid" class="cartela-grid"></div>
-    <div id="cardsWrap"></div>
-    <button type="button" class="btn-ok" id="checkBingoBtn" style="width:100%;margin-bottom:6px;">BINGO (Verify Win)</button>
-    <button type="button" class="btn-primary" id="manualDrawBtn" style="width:100%;margin-bottom:6px;">Draw 1 (Manual)</button>
-    <button type="button" class="btn-leave" id="newRoundBtn" style="width:100%;margin-bottom:6px;">New Round (Reset)</button>
-    <div id="gameStatus" class="status"></div>
   </div>
 
-  <div class="panel">
-    <h3 style="margin:0 0 8px;font-size:15px;">Telebirr Deposit</h3>
-    <div class="banner">
-      ⚠️ በTelebirr ገንዘብ ለማስገባት<br />
-      ወደ ስልክ ቁጥር: 0928444431 (Samuel)<br />
-      በTelebirr ብር ከላኩ በኋላ የደረሰኝ ቁጥር (TX ID) ከታች ያስገቡ!
+  <!-- Telebirr Deposit Modal -->
+  <div id="depositModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Telebirr Deposit</h3>
+      <div class="banner">
+        ⚠️ በTelebirr ገንዘብ ለማስገባት<br />
+        ወደ ስልክ ቁጥር: 0928444431 (Samuel)<br />
+        TX ID ከታች ያስገቡ!
+      </div>
+      <form id="depositForm" style="display:flex;flex-direction:column;gap:8px;">
+        <input id="tgId" type="text" value="6049285752" placeholder="Telegram ID" required />
+        <input id="amount" type="number" value="50" placeholder="Amount (ETB)" required />
+        <input id="txId" type="text" value="DLN91BGTHF" placeholder="TX ID" required />
+        <button type="submit" class="m-btn" style="background:var(--btn);">Submit Deposit</button>
+      </form>
+      <div id="depositStatus" class="status-msg"></div>
+      <button type="button" class="m-btn" style="background:#475569;margin-top:8px;" id="closeDepositBtn">Close</button>
     </div>
-    <form id="depositForm">
-      <input id="tgId" type="text" value="6049285752" placeholder="Telegram ID" required />
-      <input id="amount" type="number" value="50" placeholder="Amount (ETB)" required />
-      <input id="txId" type="text" value="DLN91BGTHF" placeholder="TX ID" required />
-      <button type="submit" class="btn-primary" style="width:100%;">Submit Deposit</button>
-    </form>
-    <div id="depositStatus" class="status"></div>
   </div>
 
-  <div class="bottom-bar">
-    <button type="button" class="btn-leave" id="leaveBtn">LEAVE</button>
-    <button type="button" class="btn-refresh" id="refreshBtn">REFRESH</button>
-    <button type="button" class="btn-watch active" id="watchingBtn">WATCHING</button>
-  </div>
-
-  <div id="congraModal" class="congra-backdrop" aria-hidden="true">
-    <div class="congra-card">
-      <div style="background:#16a34a;display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:900;">BINGO!</div>
-      <h2>🎉 Congra! አሸንፈሃል</h2>
-      <p id="congraPattern">Pattern: -</p>
-      <p id="congraPrize">Prize: -</p>
-      <div class="congra-actions">
-        <button type="button" class="btn-ok" id="claimBtn">Claim Win</button>
-        <button type="button" style="background:#475569;" id="closeCongraBtn">Close</button>
+  <!-- Congra Modal -->
+  <div id="congraModal" class="modal-backdrop">
+    <div class="modal-card" style="border-color:var(--gold);text-align:center;">
+      <div style="background:var(--ok);display:inline-block;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:900;">BINGO!</div>
+      <h2 style="margin:8px 0;color:var(--gold);">🎉 Congra! አሸንፈሃል</h2>
+      <p id="congraPattern" style="margin:4px 0;font-size:13px;">Pattern: -</p>
+      <p id="congraPrize" style="margin:4px 0;font-size:13px;">Prize: -</p>
+      <div class="row-2">
+        <button type="button" class="m-btn" style="background:var(--ok);" id="newRoundBtn">New Round</button>
+        <button type="button" class="m-btn" style="background:#475569;" id="closeCongraBtn">Close</button>
       </div>
     </div>
   </div>
 
   <script>
-    const DEPOSIT_ENDPOINT = ""; // Supabase Edge Function / RPC URL (POST)
+    const DEPOSIT_ENDPOINT = "";
     const SUPABASE_ANON_KEY = "";
     const MAX_CARTELAS_PER_PLAYER = 2;
     const MIN_PLAYERS_TO_START = 1;
@@ -512,7 +564,7 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    let roundPhase = "lobby";
+    let roundPhase = "lobby"; // "lobby" | "playing"
     const state = {
       roundId: "DBU101",
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
@@ -573,34 +625,11 @@
 
     function renderRecentChips() {
       const el = document.getElementById("recentChips");
-      const last4 = state.calledNumbers.slice(-4).reverse();
-      el.innerHTML = last4.map((n, idx) => {
-        const cls = idx === 0 ? "recent-chip" : `recent-chip alt ${getLetter(n).toLowerCase()}`;
-        return `<span class="${cls}">${getLetter(n)}-${n}</span>`;
+      const last2 = state.calledNumbers.slice(-2).reverse();
+      el.innerHTML = last2.map((n) => {
+        const l = getLetter(n);
+        return `<span class="recent-chip chip-${l.toLowerCase()}">${l}-${n}</span>`;
       }).join("");
-    }
-
-    function renderWatchBox() {
-      const watchBox = document.getElementById("watchBox");
-      const watchBtn = document.getElementById("watchingBtn");
-      const isPlaying = roundPhase === "playing";
-      watchBtn.classList.toggle("active", !isPlaying && state.myCartelas.size === 0);
-      watchBtn.textContent = isPlaying ? "PLAYING" : "WATCHING";
-
-      if (isPlaying && state.myCartelas.size === 0) {
-        watchBox.innerHTML = `
-          <div class="watch-title">WATCHING<br />ONLY</div>
-          <div class="watch-sub">የዚህ ዙር ጨዋታ ተጀምሯል። አዲስ ዙር እስኪጀምር እዚህ ይጠብቁ።</div>
-        `;
-      } else {
-        watchBox.innerHTML = `
-          <div class="watch-title">${isPlaying ? "LIVE" : "LOBBY"}</div>
-          <div class="watch-sub">
-            Timer: <strong id="timerText">${state.countdown}s</strong><br />
-            Cartelas: <strong>${state.myCartelas.size}/${MAX_CARTELAS_PER_PLAYER}</strong>
-          </div>
-        `;
-      }
     }
 
     function getCartela200(cardNumber) {
@@ -627,77 +656,71 @@
       return m;
     }
 
-    function setGameMsg(msg, type = "ok") {
-      const el = document.getElementById("gameStatus");
-      el.className = `status ${type}`;
-      el.textContent = msg;
-    }
+    function renderStageBox() {
+      const box = document.getElementById("stageBox");
+      const actionBtn = document.getElementById("actionBtn");
 
-    function verifyCardWin(cardNumber, markedGrid) {
-      const grid = getCartela200(cardNumber);
-      const calledSet = new Set(state.calledNumbers);
-      const valid = (r, c) => (r === 2 && c === 2) || (markedGrid[r][c] && calledSet.has(grid[r][c]));
-
-      for (let r = 0; r < 5; r++) if ([0,1,2,3,4].every((c) => valid(r, c))) return { won: true, type: `Row ${r + 1}` };
-      for (let c = 0; c < 5; c++) if ([0,1,2,3,4].every((r) => valid(r, c))) return { won: true, type: `Column ${c + 1}` };
-      if ([0,1,2,3,4].every((i) => valid(i, i))) return { won: true, type: "Diagonal 1" };
-      if ([0,1,2,3,4].every((i) => valid(i, 4 - i))) return { won: true, type: "Diagonal 2" };
-      if (valid(0, 0) && valid(0, 4) && valid(4, 0) && valid(4, 4)) return { won: true, type: "Four Corners" };
-      return { won: false, type: null };
-    }
-
-    function speak(text) {
-      if (!state.voiceOn || !("speechSynthesis" in window)) return;
-      try {
-        speechSynthesis.cancel();
-        speechSynthesis.speak(new SpeechSynthesisUtterance(String(text)));
-      } catch (_) {}
-    }
-
-    async function onVerifyClaim(winningCardNumber) {
-      return {
-        roundId: state.roundId,
-        cartela: winningCardNumber,
-        calledNumbers: state.calledNumbers
-      };
-    }
-
-    function showCongraModal(cardNumber, type) {
-      const { derash, fee } = calcPayout(state.playersCount, state.bet);
-      document.getElementById("congraPattern").textContent = `Cartela #${cardNumber} — ${type}`;
-      document.getElementById("congraPrize").textContent = `Derash (85%): ${derash} ETB | Fee (15%): ${fee} ETB`;
-      const modal = document.getElementById("congraModal");
-      modal.classList.add("show");
-      modal.setAttribute("aria-hidden", "false");
-      speak("Bingo! Congra!");
-
-      const claimBtn = document.getElementById("claimBtn");
-      claimBtn.disabled = false;
-      claimBtn.textContent = "Claim Win";
-      claimBtn.onclick = async () => {
-        claimBtn.disabled = true;
-        claimBtn.textContent = "Checking...";
-        try {
-          await onVerifyClaim(cardNumber);
-          claimBtn.textContent = "Verified!";
-        } catch {
-          claimBtn.disabled = false;
-          claimBtn.textContent = "Retry";
-        }
-      };
-    }
-
-    function maybeShowCongra(cardNumber, marks, manualTrigger = false) {
-      if (state.winShown && !manualTrigger) return;
-      const res = verifyCardWin(cardNumber, marks);
-      if (!res.won) {
-        if (manualTrigger) {
-          setGameMsg("ገና አልተዘጋም — የወጡ ቁጥሮችን ብቻ በትክክል ሰምረህ 1 መስመር አሟላ።", "error");
+      if (state.myCartelas.size === 0) {
+        box.style.justifyContent = "center";
+        if (roundPhase === "playing") {
+          box.innerHTML = `
+            <div class="watch-title">WATCHING<br />ONLY</div>
+            <div class="watch-sub">የዚህ ዙር ጨዋታ ተጀምሯል። አዲስ ዙር እስኪጀምር እዚህ ይጠብቁ።</div>
+          `;
+          actionBtn.className = "btn-status";
+          actionBtn.textContent = "WATCHING";
+        } else {
+          box.innerHTML = `
+            <div class="watch-title">WATCHING<br />ONLY</div>
+            <div class="watch-sub">የመጠበቂያ ጊዜ: <strong>${state.countdown}s</strong><br />ካርቴላ ለመምረጥ ከታች ይጫኑ።</div>
+          `;
+          actionBtn.className = "btn-status lobby";
+          actionBtn.textContent = "PICK CARD";
         }
         return;
       }
-      state.winShown = true;
-      showCongraModal(cardNumber, res.type);
+
+      // Show player's own cartela(s) right inside the right-side box
+      box.style.justifyContent = "flex-start";
+      const calledSet = new Set(state.calledNumbers);
+      const wrap = document.createElement("div");
+      wrap.className = "stage-cards";
+
+      state.myCartelas.forEach((marks, cardNumber) => {
+        const card = document.createElement("div");
+        card.className = "mini-card";
+        card.innerHTML = `<div class="mini-card-head"><span>Cartela #${cardNumber}</span><span>${roundPhase === "lobby" ? state.countdown + "s" : "LIVE"}</span></div>`;
+        const gridEl = document.createElement("div");
+        gridEl.className = "mini-grid";
+        const grid = getCartela200(cardNumber);
+
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const val = grid[r][c];
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "cell";
+            btn.textContent = val;
+            const isFree = r === 2 && c === 2;
+            if (isFree || marks[r][c]) btn.classList.add("marked");
+            if (!isFree && calledSet.has(val)) btn.classList.add("called-hint");
+            btn.addEventListener("click", () => {
+              if (isFree) return;
+              marks[r][c] = !marks[r][c];
+              renderStageBox();
+              checkAndShowWin(cardNumber, marks);
+            });
+            gridEl.appendChild(btn);
+          }
+        }
+        card.appendChild(gridEl);
+        wrap.appendChild(card);
+      });
+
+      box.innerHTML = "";
+      box.appendChild(wrap);
+      actionBtn.className = roundPhase === "playing" ? "btn-status active" : "btn-status lobby";
+      actionBtn.textContent = roundPhase === "playing" ? "BINGO!" : "PICK CARD";
     }
 
     function renderCartelaGrid() {
@@ -721,70 +744,43 @@
         btn.addEventListener("click", () => {
           state.previewCartela = i;
           renderCartelaGrid();
-          renderCardsWrap();
         });
         gridEl.appendChild(btn);
       }
     }
 
-    function renderCardsWrap() {
-      const wrap = document.getElementById("cardsWrap");
-      wrap.innerHTML = "";
-      const entries = state.myCartelas.size === 0 ? [[state.previewCartela, null]] : Array.from(state.myCartelas.entries());
-      wrap.style.gridTemplateColumns = entries.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr";
+    function verifyCardWin(cardNumber, markedGrid) {
+      const grid = getCartela200(cardNumber);
       const calledSet = new Set(state.calledNumbers);
-      entries.forEach(([cardNumber, marks]) => {
-        const isPreview = marks === null;
-        const box = document.createElement("div");
-        box.className = "card-box";
-        const head = document.createElement("div");
-        head.className = "card-box-head";
-        head.innerHTML = `<span>${isPreview ? "ቅድመ-እይታ" : "የተያዘ"} #${cardNumber}</span>`;
-        if (!isPreview && roundPhase === "lobby") {
-          const rel = document.createElement("button");
-          rel.type = "button";
-          rel.className = "btn-leave";
-          rel.style.padding = "3px 6px";
-          rel.style.fontSize = "10px";
-          rel.textContent = "ልቀቅ";
-          rel.addEventListener("click", () => {
-            state.myCartelas.delete(cardNumber);
-            state.takenCards.delete(cardNumber);
-            syncStats();
-            renderCartelaGrid();
-            renderCardsWrap();
-            renderWatchBox();
-          });
-          head.appendChild(rel);
-        }
-        box.appendChild(head);
-        const gridEl = document.createElement("div");
-        gridEl.className = "card-grid";
-        const grid = getCartela200(cardNumber);
-        for (let r = 0; r < 5; r++) {
-          for (let c = 0; c < 5; c++) {
-            const val = grid[r][c];
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "cell";
-            btn.textContent = val;
-            const isFree = r === 2 && c === 2;
-            if (!isPreview && (isFree || marks[r][c])) btn.classList.add("marked");
-            if (!isPreview && !isFree && calledSet.has(val)) btn.classList.add("called-hint");
-            if (!isPreview) {
-              btn.addEventListener("click", () => {
-                if (isFree) return;
-                marks[r][c] = !marks[r][c];
-                renderCardsWrap();
-                maybeShowCongra(cardNumber, marks, false);
-              });
-            }
-            gridEl.appendChild(btn);
-          }
-        }
-        box.appendChild(gridEl);
-        wrap.appendChild(box);
-      });
+      const valid = (r, c) => (r === 2 && c === 2) || (markedGrid[r][c] && calledSet.has(grid[r][c]));
+      for (let r = 0; r < 5; r++) if ([0,1,2,3,4].every((c) => valid(r, c))) return { won: true, type: `Row ${r + 1}` };
+      for (let c = 0; c < 5; c++) if ([0,1,2,3,4].every((r) => valid(r, c))) return { won: true, type: `Column ${c + 1}` };
+      if ([0,1,2,3,4].every((i) => valid(i, i))) return { won: true, type: "Diagonal 1" };
+      if ([0,1,2,3,4].every((i) => valid(i, 4 - i))) return { won: true, type: "Diagonal 2" };
+      if (valid(0, 0) && valid(0, 4) && valid(4, 0) && valid(4, 4)) return { won: true, type: "Four Corners" };
+      return { won: false, type: null };
+    }
+
+    function speak(text) {
+      if (!state.voiceOn || !("speechSynthesis" in window)) return;
+      try {
+        speechSynthesis.cancel();
+        speechSynthesis.speak(new SpeechSynthesisUtterance(String(text)));
+      } catch (_) {}
+    }
+
+    function checkAndShowWin(cardNumber, marks) {
+      if (state.winShown) return false;
+      const res = verifyCardWin(cardNumber, marks);
+      if (!res.won) return false;
+      state.winShown = true;
+      startAutoDraw(false);
+      const { derash, fee } = calcPayout(state.playersCount, state.bet);
+      document.getElementById("congraPattern").textContent = `Cartela #${cardNumber} — ${res.type}`;
+      document.getElementById("congraPrize").textContent = `Derash (85%): ${derash} ETB | Fee (15%): ${fee} ETB`;
+      document.getElementById("congraModal").classList.add("show");
+      speak("Bingo! Congra!");
+      return true;
     }
 
     function drawOne() {
@@ -798,23 +794,21 @@
       syncStats();
       renderMasterGrid();
       renderRecentChips();
-      renderCardsWrap();
+      renderStageBox();
       speak(label);
-      state.myCartelas.forEach((marks, cardNumber) => maybeShowCongra(cardNumber, marks, false));
+      state.myCartelas.forEach((marks, cardNumber) => checkAndShowWin(cardNumber, marks));
     }
 
     function startAutoDraw(enable) {
-      const sw = document.getElementById("autoSwitch");
-      sw.checked = enable;
+      document.getElementById("autoSwitch").checked = enable;
       if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
       if (enable) {
         roundPhase = "playing";
         drawOne();
         state.autoTimer = setInterval(drawOne, 3500);
       }
+      renderStageBox();
       renderCartelaGrid();
-      renderCardsWrap();
-      renderWatchBox();
     }
 
     function resetRound() {
@@ -827,54 +821,45 @@
       state.countdown = 30;
       state.winShown = false;
       document.getElementById("currentBall").textContent = "-";
+      document.getElementById("congraModal").classList.remove("show");
       syncStats();
       renderMasterGrid();
       renderRecentChips();
+      renderStageBox();
       renderCartelaGrid();
-      renderCardsWrap();
-      renderWatchBox();
-      setGameMsg("አዲስ ራውንድ ተጀምሯል። ቢያንስ 1 ተጫዋች ሲኖር በ30s ይጀምራል።", "ok");
     }
 
+    function setMsg(id, msg, type = "ok") {
+      const el = document.getElementById(id);
+      el.className = `status-msg ${type}`;
+      el.textContent = msg;
+    }
+
+    // Events
     document.getElementById("cartelaSearch").addEventListener("input", renderCartelaGrid);
     document.getElementById("lockCartelaBtn").addEventListener("click", () => {
-      if (roundPhase === "playing") { setGameMsg("ጨዋታው ተጀምሯል።", "error"); return; }
+      if (roundPhase === "playing") { setMsg("gameStatus", "ጨዋታው ተጀምሯል።", "error"); return; }
       const num = state.previewCartela;
       if (state.myCartelas.has(num) || state.myCartelas.size >= MAX_CARTELAS_PER_PLAYER) return;
-      if (state.takenCards.has(num) && state.takenCards.get(num) !== state.userId) return;
       state.myCartelas.set(num, createInitialMarks());
       state.takenCards.set(num, state.userId);
       syncStats();
       renderCartelaGrid();
-      renderCardsWrap();
-      renderWatchBox();
-      setGameMsg(`Cartela #${num} ተይዟል።`, "ok");
+      renderStageBox();
+      setMsg("gameStatus", `Cartela #${num} ተይዟል።`, "ok");
     });
 
-    document.getElementById("checkBingoBtn").addEventListener("click", () => {
-      if (state.myCartelas.size === 0) {
-        setGameMsg("መጀመሪያ ካርቴላ ያዝ።", "error");
+    document.getElementById("actionBtn").addEventListener("click", () => {
+      if (roundPhase === "playing" && state.myCartelas.size > 0) {
+        let won = false;
+        state.myCartelas.forEach((marks, cardNumber) => { if (checkAndShowWin(cardNumber, marks)) won = true; });
+        if (!won) alert("ገና አልተዘጋም — የወጡ ቁጥሮችን በትክክል ሰምረህ 1 መስመር አሟላ።");
         return;
       }
-      for (const [cardNumber, marks] of state.myCartelas.entries()) {
-        const res = verifyCardWin(cardNumber, marks);
-        if (res.won) {
-          state.winShown = true;
-          showCongraModal(cardNumber, res.type);
-          return;
-        }
-      }
-      setGameMsg("ገና አልተዘጋም — የወጡ ቁጥሮችን ብቻ በትክክል ሰምረህ 1 መስመር አሟላ።", "error");
-    });
-
-    document.getElementById("manualDrawBtn").addEventListener("click", () => {
-      roundPhase = "playing";
-      drawOne();
       renderCartelaGrid();
-      renderWatchBox();
+      document.getElementById("pickerModal").classList.add("show");
     });
 
-    document.getElementById("newRoundBtn").addEventListener("click", resetRound);
     document.getElementById("autoSwitch").addEventListener("change", (e) => startAutoDraw(e.target.checked));
     document.getElementById("voiceToggleBtn").addEventListener("click", (e) => {
       state.voiceOn = !state.voiceOn;
@@ -888,22 +873,21 @@
       syncStats();
       renderMasterGrid();
       renderRecentChips();
-      renderCartelaGrid();
-      renderCardsWrap();
-      renderWatchBox();
+      renderStageBox();
     });
-    document.getElementById("closeCongraBtn").addEventListener("click", () => {
-      const modal = document.getElementById("congraModal");
-      modal.classList.remove("show");
-      modal.setAttribute("aria-hidden", "true");
+    document.getElementById("newRoundBtn").addEventListener("click", resetRound);
+    document.getElementById("closePickerBtn").addEventListener("click", () => document.getElementById("pickerModal").classList.remove("show"));
+    document.getElementById("openDepositBtn").addEventListener("click", () => {
+      document.getElementById("pickerModal").classList.remove("show");
+      document.getElementById("depositModal").classList.add("show");
     });
+    document.getElementById("closeDepositBtn").addEventListener("click", () => document.getElementById("depositModal").classList.remove("show"));
+    document.getElementById("closeCongraBtn").addEventListener("click", () => document.getElementById("congraModal").classList.remove("show"));
 
     document.getElementById("depositForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const box = document.getElementById("depositStatus");
       if (!DEPOSIT_ENDPOINT) {
-        box.className = "status error";
-        box.textContent = "Failed to save deposit: set DEPOSIT_ENDPOINT to a POST backend/Supabase URL (fixes HTTP 405).";
+        setMsg("depositStatus", "DEPOSIT_ENDPOINT ያስፈልጋል (HTTP 405 መፍቻ).", "error");
         return;
       }
       try {
@@ -922,11 +906,9 @@
           })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        box.className = "status ok";
-        box.textContent = "Deposit submitted.";
+        setMsg("depositStatus", "Deposit submitted.", "ok");
       } catch (err) {
-        box.className = "status error";
-        box.textContent = `Failed to save deposit: ${err.message}`;
+        setMsg("depositStatus", `Failed: ${err.message}`, "error");
       }
     });
 
@@ -934,22 +916,18 @@
       if (roundPhase !== "lobby") return;
       state.countdown -= 1;
       if (state.countdown <= 0) {
-        if (state.playersCount >= MIN_PLAYERS_TO_START) {
-          startAutoDraw(true);
-        } else {
-          state.countdown = 30;
-        }
+        if (state.playersCount >= MIN_PLAYERS_TO_START) startAutoDraw(true);
+        else state.countdown = 30;
       }
-      const t = document.getElementById("timerText");
-      if (t) t.textContent = `${Math.max(0, state.countdown)}s`;
+      document.getElementById("modalTimer").textContent = `${Math.max(0, state.countdown)}s`;
+      renderStageBox();
     }, 1000);
 
     syncStats();
     renderMasterGrid();
     renderRecentChips();
+    renderStageBox();
     renderCartelaGrid();
-    renderCardsWrap();
-    renderWatchBox();
   </script>
 </body>
 </html>
