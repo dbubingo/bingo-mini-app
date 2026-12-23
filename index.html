@@ -464,6 +464,10 @@
       winningCells: new Set()
     };
 
+    function hasBackend() {
+      return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+    }
+
     function activeCartel() {
       if (state.selectedCartel !== null) return state.selectedCartel;
       const firstLocked = state.lockedCartels.values().next().value;
@@ -475,7 +479,7 @@
     }
 
     async function rpcCall(fnName, body) {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+      if (!hasBackend()) return null;
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
         method: "POST",
         headers: {
@@ -491,7 +495,7 @@
     }
 
     async function syncWallet() {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      if (!hasBackend()) return;
       try {
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/wallets?telegram_id=eq.${encodeURIComponent(state.userId)}&select=main_balance,play_balance`,
@@ -513,7 +517,7 @@
     }
 
     async function syncTakenCartelas() {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      if (!hasBackend()) return;
       try {
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/round_cartelas?round_id=eq.${encodeURIComponent(state.roundId)}&select=cartela_no,telegram_id`,
@@ -728,12 +732,11 @@
       state.winningCells = new Set(winLine.map(([r, c]) => `${r},${c}`));
       stopDraw();
 
-      const hasBackend = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
       const players = Math.max(1, state.takenCartels.size, state.lockedCartels.size);
       const fallbackDerash = Number((players * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
-      let winners = [{ name: `Player ${state.userId}`, id: `CARTELA #${cur} (${hasBackend ? 0 : fallbackDerash} ETB)` }];
+      let winners = [{ name: `Player ${state.userId}`, id: `CARTELA #${cur} (${hasBackend() ? 0 : fallbackDerash} ETB)` }];
 
-      if (hasBackend) {
+      if (hasBackend()) {
         try {
           const res = await rpcCall("claim_bingo", {
             p_round_id: state.roundId,
@@ -859,7 +862,7 @@
         alert("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
         return;
       }
-      if (state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
+      if (hasBackend() && state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
         alert("ብር አልተመደበም! መጀመሪያ Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
         return;
       }
@@ -869,7 +872,7 @@
           p_cartela_no: state.selectedCartel,
           p_telegram_id: state.userId,
         });
-        if (!state.lockedCartels.has(state.selectedCartel) && state.stake > 0) {
+        if (!state.lockedCartels.has(state.selectedCartel) && hasBackend() && state.stake > 0) {
           let rem = state.stake;
           const fromPlay = Math.min(state.playWallet, rem);
           state.playWallet -= fromPlay;
@@ -885,7 +888,10 @@
       }
     });
 
-    document.getElementById("openDepositBtn").addEventListener("click", () => document.getElementById("depositModal").classList.add("show"));
+    document.getElementById("openDepositBtn").addEventListener("click", () => {
+      document.getElementById("depTgId").value = state.userId;
+      document.getElementById("depositModal").classList.add("show");
+    });
     document.getElementById("closeDepBtn").addEventListener("click", () => document.getElementById("depositModal").classList.remove("show"));
 
     document.getElementById("depositForm").addEventListener("submit", async (e) => {
@@ -937,12 +943,22 @@
       if (state.view !== "lobby") return;
       state.countdown -= 1;
       if (state.countdown <= 0) {
-        switchView("live");
-        startDraw();
-      } else {
-        document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+        if (canStartRound()) {
+          switchView("live");
+          startDraw();
+        } else {
+          state.countdown = START_COUNTDOWN;
+        }
       }
+      document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
     }, 1000);
+
+    setInterval(() => {
+      if (state.view === "lobby" && hasBackend()) {
+        syncTakenCartelas();
+        syncWallet();
+      }
+    }, 3000);
 
     renderAll();
     syncTakenCartelas();
