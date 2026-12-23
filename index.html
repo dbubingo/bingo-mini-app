@@ -1,293 +1,340 @@
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DBU Bingo 5×5</title>
+  <title>DBU Bingo 5x5</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; }
     body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
       margin: 0;
       padding: 16px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0b1017;
-      color: #f3f4f6;
     }
-    .wrap { max-width: 420px; margin: 0 auto; }
-    h2 { text-align: center; margin: 0 0 12px; }
+    .wrap {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
     input, button {
       width: 100%;
+      box-sizing: border-box;
       padding: 11px 12px;
       border-radius: 8px;
-      border: none;
+      border: 1px solid #334155;
       font-size: 15px;
-      font-weight: 600;
-    }
-    input { background: #fff; color: #111; margin-bottom: 8px; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-    button { background: #16a34a; color: #fff; cursor: pointer; }
-    button.blue { background: #2563eb; }
-    button.gray { background: #334155; }
-    .bar {
-      display: flex;
-      justify-content: space-between;
-      background: #111827;
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin: 10px 0;
-      font-size: 14px;
-    }
-    .bingo-banner {
-      display: none;
-      text-align: center;
-      padding: 10px;
-      border-radius: 8px;
-      background: #14532d;
-      color: #86efac;
-      font-weight: 800;
       margin-bottom: 10px;
     }
-    .bingo-banner.show { display: block; }
-    .card { background: #111827; padding: 10px; border-radius: 12px; }
-    .cols, .grid {
+    input {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin: 8px 0 12px;
+      color: #cbd5e1;
+    }
+    .grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
-    }
-    .cols { margin-bottom: 6px; }
-    .cols div {
-      text-align: center;
-      font-weight: 800;
-      color: #4ade80;
-      padding: 4px 0;
+      margin-bottom: 16px;
     }
     .cell {
-      aspect-ratio: 1 / 1;
-      padding: 0;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 14px 4px;
+      text-align: center;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+    .header-cell {
+      background: #0b1220;
+      color: #22c55e;
+      cursor: default;
+    }
+    .marked {
+      background: #15803d;
+      border-color: #22c55e;
+      color: #fff;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+    .status-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .ok {
+      display: block;
+      background: #14532d;
+      color: #dcfce7;
+    }
+    .err {
+      display: block;
+      background: #7f1d1d;
+      color: #fee2e2;
+    }
+    .footer {
+      margin-top: 12px;
+      padding: 10px;
       border-radius: 8px;
       background: #1e293b;
-      color: #fff;
-      border: 1.5px solid #334155;
-      font-size: 16px;
-    }
-    .cell.drawn { border-color: #38bdf8; }
-    .cell.marked { background: #15803d; border-color: #86efac; }
-    .cell.free { background: #0f766e; font-size: 12px; }
-    pre {
-      background: #111827;
-      padding: 12px;
-      border-radius: 8px;
-      white-space: pre-wrap;
-      margin-top: 12px;
-      font-size: 12px;
+      color: #94a3b8;
+      font-size: 13px;
+      text-align: center;
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h2>DBU Bingo 5×5</h2>
-    <input id="playerName" placeholder="Your name (optional)" />
+    <h1>DBU Bingo 5×5</h1>
+    <input id="playerName" type="text" placeholder="Your name (optional)" />
+
     <div class="row">
-      <button class="blue" id="newCardBtn">New Card</button>
-     <button class="gray" id="voiceBtn" type="button">Voice: ON</button>
- <button class="gray" id="drawBtn">Draw Number</button>
-      
+      <button id="newCardBtn" type="button">New Card</button>
+      <button id="voiceBtn" class="secondary" type="button">Voice: ON</button>
     </div>
-    <div class="bar">
-      <span id="status">Ready</span>
-      <span id="lastNum">Last: -</span>
+    <button id="autoDrawBtn" class="secondary" type="button">Auto Draw</button>
+
+    <div class="stats">
+      <span id="markedCount">Marked: 1/25</span>
+      <span id="lastDraw">Last: -</span>
     </div>
-    <div id="bingoBanner" class="bingo-banner">BINGO!</div>
+
+    <div id="bingoGrid" class="grid"></div>
+
     <div class="card">
-      <div class="cols">
-        <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
-      </div>
-      <div id="grid" class="grid"></div>
+      <h2>Telebirr Deposit</h2>
+      <form id="telebirrForm">
+        <input id="userIdInput" type="text" placeholder="Telegram User ID (optional if in Telegram)" />
+        <input id="amountInput" type="number" step="0.01" min="1" placeholder="Amount (ETB)" required />
+        <input id="txIdInput" type="text" placeholder="Telebirr Transaction ID (tx_id)" required />
+        <button id="submitDepositBtn" type="submit">Submit Deposit</button>
+      </form>
+      <div id="depositStatus" class="status-box"></div>
     </div>
-    <pre id="log">Telegram Mini App ready.</pre>
+
+    <div id="tgStatus" class="footer">Telegram Mini App ready.</div>
   </div>
 
   <script>
-  const SUPABASE_URL = "https://wqtqwf层次...supabase.co"; // የራስህን URL አቆይ
-  const SUPABASE_ANON_KEY = "YOUR_ANON_KEY"; // የራስህን key አቆይ
+    const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_z0upyeYzYeutQNSI3AC11w_hC1pFCr2";
 
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) {
-    tg.ready();
-    tg.expand();
-  }
-
-  const ranges = [
-    [1, 15],
-    [16, 30],
-    [31, 45],
-    [46, 60],
-    [61, 75]
-  ];
-
-  let board = [];
-  let marked = new Set(["2-2"]);
-  let drawn = new Set();
-  let voiceEnabled = true;
-  let autoTimer = null;
-
-  function speakNumber(num) {
-    if (!voiceEnabled || !("speechSynthesis" in window)) return;
-    try {
-      const colLetter =
-        num <= 15 ? "B" :
-        num <= 30 ? "I" :
-        num <= 45 ? "N" :
-        num <= 60 ? "G" : "O";
-
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(`${colLetter} ${num}`);
-      utter.lang = "en-US";
-      utter.rate = 0.95;
-      window.speechSynthesis.speak(utter);
-    } catch (e) {
-      // Telegram WebView ላይ TTS ቢከለከል ካርዱ እንዳይቆም
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (tgUser && tgUser.id) {
+        document.getElementById("userIdInput").value = String(tgUser.id);
+      }
     }
-  }
 
-  function stopAutoDraw() {
-    if (autoTimer) {
-      clearInterval(autoTimer);
-      autoTimer = null;
-    }
-    const drawBtn = document.getElementById("drawBtn");
-    if (drawBtn) drawBtn.textContent = "Auto Draw";
-  }
+    const ranges = [
+      ["B", 1, 15],
+      ["I", 16, 30],
+      ["N", 31, 45],
+      ["G", 46, 60],
+      ["O", 61, 75]
+    ];
 
-  function drawNextNumber() {
-    const remaining = [];
-    for (let n = 1; n <= 75; n++) if (!drawn.has(n)) remaining.push(n);
-    if (!remaining.length) {
-      stopAutoDraw();
-      return;
-    }
-    const num = remaining[Math.floor(Math.random() * remaining.length)];
-    drawn.add(num);
+    let card = [];
+    let marked = new Set(["2-2"]);
+    let voiceEnabled = true;
+    let drawn = [];
+    let autoTimer = null;
 
-    const lastEl = document.getElementById("lastNum");
-    const logEl = document.getElementById("log");
-    if (lastEl) lastEl.textContent = `Last: ${num}`;
-    if (logEl) logEl.textContent = `Drawn numbers: ${Array.from(drawn).join(", ")}`;
-
-    render();
-    speakNumber(num);
-  }
-
-  function startAutoDraw(intervalMs = 4000) {
-    stopAutoDraw();
-    drawNextNumber();
-    autoTimer = setInterval(drawNextNumber, intervalMs);
-    const drawBtn = document.getElementById("drawBtn");
-    if (drawBtn) drawBtn.textContent = "Stop Auto";
-  }
-
-  function makeBoard() {
-    stopAutoDraw();
-    const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
-    for (let col = 0; col < 5; col++) {
-      const [min, max] = ranges[col];
+    function pickColumn(min, max) {
       const pool = [];
       for (let n = min; n <= max; n++) pool.push(n);
       for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
-      for (let row = 0; row < 5; row++) {
-        grid[row][col] = (row === 2 && col === 2) ? "FREE" : pool[row];
+      return pool.slice(0, 5);
+    }
+
+    function generateCard() {
+      const cols = ranges.map(([, min, max]) => pickColumn(min, max));
+      card = [];
+      for (let r = 0; r < 5; r++) {
+        const row = [];
+        for (let c = 0; c < 5; c++) {
+          row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
+        }
+        card.push(row);
       }
+      marked = new Set(["2-2"]);
+      renderGrid();
     }
-    board = grid;
-    marked = new Set(["2-2"]);
-    drawn = new Set();
 
-    const banner = document.getElementById("bingoBanner");
-    const lastEl = document.getElementById("lastNum");
-    if (banner) banner.classList.remove("show");
-    if (lastEl) lastEl.textContent = "Last: -";
-    render();
-  }
+    function renderGrid() {
+      const grid = document.getElementById("bingoGrid");
+      grid.innerHTML = "";
+      ranges.forEach(([letter]) => {
+        const h = document.createElement("div");
+        h.className = "cell header-cell";
+        h.textContent = letter;
+        grid.appendChild(h);
+      });
 
-  function checkBingo() {
-    for (let i = 0; i < 5; i++) {
-      if ([0,1,2,3,4].every(c => marked.has(`${i}-${c}`))) return true;
-      if ([0,1,2,3,4].every(r => marked.has(`${r}-${i}`))) return true;
-    }
-    if ([0,1,2,3,4].every(i => marked.has(`${i}-${i}`))) return true;
-    if ([0,1,2,3,4].every(i => marked.has(`${i}-${4-i}`))) return true;
-    return false;
-  }
-
-  function render() {
-    const gridEl = document.getElementById("grid");
-    if (!gridEl) return;
-    gridEl.innerHTML = "";
-
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 5; c++) {
-        const val = board[r][c];
-        const key = `${r}-${c}`;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cell";
-        if (val === "FREE") {
-          btn.classList.add("free", "marked");
-          btn.textContent = "FREE";
-        } else {
-          btn.textContent = val;
-          if (drawn.has(val)) btn.classList.add("drawn");
-          if (marked.has(key)) btn.classList.add("marked");
-          btn.onclick = () => {
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const key = `${r}-${c}`;
+          const el = document.createElement("div");
+          el.className = "cell" + (marked.has(key) ? " marked" : "");
+          el.textContent = card[r][c];
+          el.onclick = () => {
+            if (r === 2 && c === 2) return;
             if (marked.has(key)) marked.delete(key);
             else marked.add(key);
-            if (checkBingo()) {
-              const banner = document.getElementById("bingoBanner");
-              if (banner) banner.classList.add("show");
-            }
-            render();
+            renderGrid();
           };
+          grid.appendChild(el);
         }
-        gridEl.appendChild(btn);
       }
+      document.getElementById("markedCount").textContent = `Marked: ${marked.size}/25`;
     }
 
-    const statusEl = document.getElementById("status");
-    if (statusEl) statusEl.textContent = `Marked: ${marked.size}/25`;
-  }
+    function speak(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
 
-  const newCardBtn = document.getElementById("newCardBtn");
-  if (newCardBtn) newCardBtn.onclick = makeBoard;
+    function drawNumber() {
+      if (drawn.length >= 75) drawn = [];
+      let num;
+      do {
+        num = Math.floor(Math.random() * 75) + 1;
+      } while (drawn.includes(num));
+      drawn.push(num);
+      const letter = ranges.find(([, min, max]) => num >= min && num <= max)[0];
+      const label = `${letter}-${num}`;
+      document.getElementById("lastDraw").textContent = `Last: ${label}`;
+      speak(label);
+    }
 
-  const drawBtn = document.getElementById("drawBtn");
-  if (drawBtn) {
-    drawBtn.textContent = "Auto Draw";
-    drawBtn.onclick = () => {
-      if (autoTimer) stopAutoDraw();
-      else startAutoDraw(4000);
-    };
-  }
-
-  const voiceBtn = document.getElementById("voiceBtn");
-  if (voiceBtn) {
-    voiceBtn.onclick = () => {
+    document.getElementById("newCardBtn").onclick = generateCard;
+    document.getElementById("voiceBtn").onclick = (e) => {
       voiceEnabled = !voiceEnabled;
-      voiceBtn.textContent = voiceEnabled ? "Voice: ON" : "Voice: OFF";
-      if (!voiceEnabled && "speechSynthesis" in window) {
-        try { window.speechSynthesis.cancel(); } catch (e) {}
+      e.target.textContent = `Voice: ${voiceEnabled ? "ON" : "OFF"}`;
+    };
+    document.getElementById("autoDrawBtn").onclick = (e) => {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        e.target.textContent = "Auto Draw";
+      } else {
+        drawNumber();
+        autoTimer = setInterval(drawNumber, 3000);
+        e.target.textContent = "Stop Auto Draw";
       }
     };
-  }
 
-  if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
-    try { window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) {}
-  }
+    const form = document.getElementById("telebirrForm");
+    const statusBox = document.getElementById("depositStatus");
+    const submitBtn = document.getElementById("submitDepositBtn");
 
-  makeBoard();
-</script>
+    function showStatus(msg, ok) {
+      statusBox.textContent = msg;
+      statusBox.className = "status-box " + (ok ? "ok" : "err");
+    }
 
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawUserId = document.getElementById("userIdInput").value.trim();
+      const playerName = document.getElementById("playerName").value.trim();
+      const amount = Number(document.getElementById("amountInput").value);
+      const txId = document.getElementById("txIdInput").value.trim();
+
+      const userId = rawUserId || playerName || "guest";
+
+      if (!amount || amount <= 0 || !txId) {
+        showStatus("Please enter a valid amount and transaction ID.", false);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/deposits`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Prefer": "return=representation"
+          },
+          body: JSON.stringify([{
+            user_id: userId,
+            amount: amount,
+            tx_id: txId,
+            status: "pending"
+          }])
+        });
+
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error((data && data.message) || `HTTP ${res.status}`);
+        }
+
+        showStatus(`Deposit saved (status: pending). TX: ${txId}`, true);
+        form.reset();
+        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+          document.getElementById("userIdInput").value = String(tg.initDataUnsafe.user.id);
+        }
+      } catch (err) {
+        showStatus(`Failed to save deposit: ${err.message}`, false);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Deposit";
+      }
+    });
+
+    generateCard();
+  </script>
+</body>
 </html>
