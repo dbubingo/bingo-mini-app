@@ -83,13 +83,19 @@
       border: 0;
       border-radius: 9px;
       padding: 10px 0;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 900;
       color: #fff;
       background: var(--orange);
       cursor: pointer;
     }
-    .pick-cell.taken { background: #372d58; color: #9c92be; }
+    .pick-cell.taken {
+      background: #221b38;
+      color: #7c729e;
+      border: 1px solid #453770;
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
     .pick-cell.mine { background: var(--ok); box-shadow: 0 0 0 2px #fff inset; }
 
     .action-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -376,7 +382,6 @@
     </div>
   </div>
 
-  <!-- Deposit Modal -->
   <div id="depositModal" class="modal">
     <div class="modal-card">
       <h3 style="margin:0 0 8px;color:var(--gold);">Telebirr Deposit</h3>
@@ -394,7 +399,6 @@
     </div>
   </div>
 
-  <!-- Congra & Winning Cartela Modal -->
   <div id="bingoModal" class="modal">
     <div class="modal-card">
       <div style="font-size:32px;">👑</div>
@@ -457,6 +461,31 @@
       const data = await res.json();
       if (!res.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${res.status}`);
       return data;
+    }
+
+    async function syncTakenCartelas() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/round_cartelas?round_id=eq.${encodeURIComponent(state.roundId)}&select=cartela_no,telegram_id`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            },
+          }
+        );
+        if (!res.ok) return;
+        const rows = await res.json();
+        state.takenCartels.clear();
+        state.lockedCartels.clear();
+        for (const r of rows) {
+          const no = Number(r.cartela_no);
+          state.takenCartels.add(no);
+          if (String(r.telegram_id) === String(state.userId)) state.lockedCartels.add(no);
+        }
+        renderAll();
+      } catch (_) {}
     }
 
     function getLetter(n) {
@@ -537,11 +566,17 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "pick-cell";
-        btn.textContent = i;
-        if (state.lockedCartels.has(i)) btn.classList.add("mine");
-        else if (state.takenCartels.has(i)) btn.classList.add("taken");
+        const isMine = state.lockedCartels.has(i);
+        const isTakenByOther = state.takenCartels.has(i) && !isMine;
+
+        btn.textContent = isTakenByOther ? `🔒${i}` : i;
+        if (isMine) btn.classList.add("mine");
+        else if (isTakenByOther) {
+          btn.classList.add("taken");
+          btn.disabled = true;
+        }
         btn.addEventListener("click", () => {
-          if (state.takenCartels.has(i) && !state.lockedCartels.has(i)) return;
+          if (isTakenByOther) return;
           state.selectedCartel = i;
           renderAll();
         });
@@ -728,6 +763,7 @@
       document.getElementById("currentBall").classList.add("hidden");
       switchView("lobby");
       renderAll();
+      syncTakenCartelas();
     }
 
     function renderAll() {
@@ -740,6 +776,10 @@
     }
 
     document.getElementById("lockCardBtn").addEventListener("click", async () => {
+      if (state.takenCartels.has(state.selectedCartel) && !state.lockedCartels.has(state.selectedCartel)) {
+        alert("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
+        return;
+      }
       if (state.lockedCartels.size >= MAX_CARTELAS && !state.lockedCartels.has(state.selectedCartel)) {
         alert("Max 2 cartelas per player.");
         return;
@@ -803,8 +843,8 @@
       e.target.textContent = state.voiceOn ? "🔊" : "🔇";
     });
     document.getElementById("leaveBtn").addEventListener("click", () => { if (tg) tg.close(); else resetToLobby(); });
-    document.getElementById("refreshBtn").addEventListener("click", renderAll);
-    document.getElementById("lobbyRefreshBtn").addEventListener("click", renderAll);
+    document.getElementById("refreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); });
+    document.getElementById("lobbyRefreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); });
 
     setInterval(() => {
       if (state.view !== "lobby") return;
@@ -814,6 +854,7 @@
     }, 1000);
 
     renderAll();
+    syncTakenCartelas();
   </script>
 </body>
 </html>
