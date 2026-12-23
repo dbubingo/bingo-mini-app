@@ -46,6 +46,17 @@
     }
     .stat .k { font-size: 10px; color: #cbd5e1; }
     .stat .v { font-size: 13px; font-weight: 800; color: #fde047; margin-top: 2px; }
+    .err-banner {
+      display: none;
+      background: #7f1d1d;
+      border: 1px solid #fca5a5;
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
     .main-layout {
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
@@ -200,11 +211,7 @@
       padding: 12px;
       margin-bottom: 10px;
     }
-    .jump-row {
-      display: flex;
-      gap: 6px;
-      margin: 8px 0;
-    }
+    .jump-row { display: flex; gap: 6px; margin: 8px 0; }
     .card-strip {
       display: grid;
       grid-template-columns: repeat(10, 1fr);
@@ -268,4 +275,288 @@
       <div class="stat"><div class="k">Game ID</div><div class="v" id="gameIdText">DBU101</div></div>
       <div class="stat"><div class="k">Players</div><div class="v" id="playersText">1</div></div>
       <div class="stat"><div class="k">Bet</div><div class="v" id="betText">10</div></div>
-      <div class="stat"><div class="k">Derash 25%</div>
+      <div class="stat"><div class="k">Derash 25%</div><div class="v" id="derashText">2.5</div></div>
+      <div class="stat"><div class="k">Called</div><div class="v" id="calledCountText">0</div></div>
+    </div>
+
+    <div class="err-banner" id="errBanner"></div>
+
+    <div class="main-layout">
+      <div class="board-panel">
+        <div class="bio-head">
+          <div class="h-b">B</div>
+          <div class="h-i">I</div>
+          <div class="h-n">N</div>
+          <div class="h-g">G</div>
+          <div class="h-o">O</div>
+        </div>
+        <div class="board-grid" id="board75"></div>
+      </div>
+
+      <div class="side-panel">
+        <div class="recent-row" id="recentPills"></div>
+        <div class="call-orb-wrap">
+          <div class="call-orb" id="currentOrb">-</div>
+        </div>
+        <div class="auto-box">
+          <span>AUTOMATIC</span>
+          <input id="autoToggle" type="checkbox" checked style="width:auto;margin:0;" />
+        </div>
+        <div class="state-box" id="sideStateBox">
+          <div class="watch-title" id="timerTitle">35s</div>
+          <div class="watch-sub" id="timerSub">1 ካርድ (5×5) ምረጥ። ጊዜ ሲያልቅ ጨዋታው ይጀምራል።</div>
+          <div class="card-5x5" id="playerCardGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-leave" id="leaveBtn" type="button">LEAVE</button>
+      <button class="btn-refresh" id="refreshBtn" type="button">REFRESH</button>
+      <button class="btn-watch" id="modeBtn" type="button">CARD VIEW</button>
+    </div>
+
+    <div class="box">
+      <div style="font-weight:800;font-size:13px;">1 ካርድ ብቻ ምረጥ (#1–#1000) — <span id="pickedCardLabel">#1</span></div>
+      <div class="jump-row">
+        <input id="jumpCardInput" type="number" min="1" max="1000" placeholder="ካርድ ቁጥር (1-1000)" />
+        <button class="btn-refresh" id="jumpCardBtn" type="button" style="width:auto;white-space:nowrap;">ምረጥ</button>
+      </div>
+      <div class="card-strip" id="cardStrip"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-primary" id="joinNowBtn" type="button">ካርድ ያዝ & ጀምር</button>
+        <button class="btn-refresh" id="syncBtn" type="button">Sync Room</button>
+      </div>
+      <div class="msg" id="roomMsg"></div>
+    </div>
+
+    <div class="box">
+      <div style="font-weight:800;font-size:13px;margin-bottom:6px;">Telebirr Deposit (0928444431 - Samuel)</div>
+      <form id="depositForm">
+        <input id="userIdInput" type="text" placeholder="Telegram User ID" required />
+        <input id="amountInput" type="number" min="10" placeholder="Amount (ETB)" required />
+        <input id="txInput" type="text" placeholder="TX ID" required />
+        <button class="btn-primary" id="submitDepositBtn" type="submit">Submit Deposit</button>
+      </form>
+      <div class="msg" id="depositMsg"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="winModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px;color:#fef08a;">🎉 እንኳን ደስ አለህ! (Congratulations!) — BINGO!</h3>
+      <div id="winDetails" style="font-size:13px;margin-bottom:12px;line-height:1.55;"></div>
+      <button class="btn-primary" id="nextRoundBtn" type="button">አዲስ ዙር ጀምር (35s)</button>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener("error", (ev) => {
+      const b = document.getElementById("errBanner");
+      if (b) {
+        b.style.display = "block";
+        b.textContent = "Script Error: " + (ev.message || "Unknown error");
+      }
+    });
+
+    const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
+    const sbHeaders = {
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json"
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try { tg.ready(); tg.expand(); } catch (_) {}
+    }
+
+    const MAX_CARD = 1000;
+    const BET_AMOUNT = 10;
+    const DERASH_RATE = 0.25;
+    const ROOM_ID = "DBU101";
+
+    let playersCount = 1;
+    let takenCards = new Set();
+    let selectedCard = 1;
+    let cardNumbers = [];
+    let drawn = [];
+    let drawTimer = null;
+    let pickTimer = null;
+    let pickLeft = 35;
+    let inPlay = false;
+    let lockedWin = false;
+    let forceWatchView = false;
+    let audioCtx = null;
+
+    function getUserId() {
+      const v = document.getElementById("userIdInput").value.trim();
+      if (v) return v;
+      if (tg?.initDataUnsafe?.user?.id) return String(tg.initDataUnsafe.user.id);
+      return "guest";
+    }
+
+    function getPotTotal() { return playersCount * BET_AMOUNT; }
+    function getDerashAmount() { return Number((getPotTotal() * DERASH_RATE).toFixed(2)); }
+
+    function updateStatsUI() {
+      document.getElementById("gameIdText").textContent = ROOM_ID;
+      document.getElementById("playersText").textContent = playersCount;
+      document.getElementById("betText").textContent = BET_AMOUNT;
+      document.getElementById("derashText").textContent = getDerashAmount();
+      document.getElementById("calledCountText").textContent = drawn.length;
+    }
+
+    function letterFor(n) {
+      if (n <= 15) return "B";
+      if (n <= 30) return "I";
+      if (n <= 45) return "N";
+      if (n <= 60) return "G";
+      return "O";
+    }
+
+    function seededCard(cardId) {
+      const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+      let seed = (cardId * 9973 + 17) >>> 0;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const cols = ranges.map(([a,b]) => {
+        const arr = [];
+        for (let x=a; x<=b; x++) arr.push(x);
+        for (let i=arr.length-1; i>0; i--) { const j = Math.floor(rand()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+        return arr.slice(0,5);
+      });
+      const out = [];
+      for (let r=0; r<5; r++) for (let c=0; c<5; c++) out.push(r===2 && c===2 ? 0 : cols[c][r]);
+      return out;
+    }
+
+    function playTone(freq, duration = 0.16, type = "sine") {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function speakCongratulation() {
+      try {
+        if ("speechSynthesis" in window) {
+          const u = new SpeechSynthesisUtterance("Bingo! Congratulations!");
+          u.lang = "en-US";
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+
+    function playWinFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.25, "triangle"), i * 130);
+      });
+      speakCongratulation();
+    }
+
+    function buildBoard75() {
+      const el = document.getElementById("board75");
+      const frag = document.createDocumentFragment();
+      for (let r = 1; r <= 15; r++) {
+        for (let c = 0; c < 5; c++) {
+          const n = c * 15 + r;
+          const d = document.createElement("div");
+          d.className = "n-cell" + (drawn.includes(n) ? " called" : "");
+          if (drawn[drawn.length - 1] === n) d.classList.add("latest");
+          d.id = "bnum-" + n;
+          d.textContent = n;
+          frag.appendChild(d);
+        }
+      }
+      el.innerHTML = "";
+      el.appendChild(frag);
+    }
+
+    function buildCardStrip() {
+      const el = document.getElementById("cardStrip");
+      const frag = document.createDocumentFragment();
+      for (let i = 1; i <= MAX_CARD; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        const isTaken = takenCards.has(i) && i !== selectedCard;
+        b.className = "pick-c" + (i === selectedCard ? " active" : "") + (isTaken ? " taken" : "");
+        b.textContent = i;
+        b.disabled = isTaken || inPlay || lockedWin;
+        b.onclick = () => {
+          selectedCard = i;
+          document.getElementById("pickedCardLabel").textContent = "#" + i;
+          buildCardStrip();
+          renderPlayerCard();
+        };
+        frag.appendChild(b);
+      }
+      el.innerHTML = "";
+      el.appendChild(frag);
+    }
+
+    function renderPlayerCard() {
+      cardNumbers = seededCard(selectedCard);
+      const el = document.getElementById("playerCardGrid");
+      const frag = document.createDocumentFragment();
+      cardNumbers.forEach((n, idx) => {
+        const d = document.createElement("div");
+        const isMarked = n === 0 || drawn.includes(n);
+        d.className = "c-cell" + (n === 0 ? " free marked" : isMarked ? " marked" : "");
+        d.dataset.num = n;
+        d.dataset.idx = idx;
+        d.textContent = n === 0 ? "FREE" : n;
+        d.onclick = () => {
+          if (lockedWin || n === 0) return;
+          d.classList.toggle("marked");
+          checkWin();
+        };
+        frag.appendChild(d);
+      });
+      el.innerHTML = "";
+      el.appendChild(frag);
+    }
+
+    function checkWin() {
+      if (lockedWin) return;
+      const cells = Array.from(document.querySelectorAll("#playerCardGrid .c-cell"));
+      const marked = i => cells[i]?.classList.contains("marked");
+      const lines = [
+        [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
+        [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
+        [0,6,12,18,24],[4,8,12,16,20],[0,4,20,24]
+      ];
+      const hit = lines.find(line => line.every(marked));
+      if (!hit) return;
+
+      lockedWin = true;
+      inPlay = false;
+      clearInterval(drawTimer);
+      clearInterval(pickTimer);
+
+      hit.forEach(i => cells[i].classList.add("win"));
+      playWinFanfare();
+
+      const pot = getPotTotal();
+      const derash = getDerashAmount();
+      document.getElementById("timerTitle").textContent = "BINGO!";
+      document.getElementById("timerSub").textContent = `ጨዋታው ቆሟል • Derash: ${derash} ETB`;
+      document.getElementById("winDetails").innerHTML =
+        `ካርድ <strong>#${selectedCard}</strong> • User: <strong>${getUserId()}</strong><br/>` +
+        `ጠቅላላ ገንዘብ: <strong>${pot} ETB</strong><br/>` +
+        `Derash (25%): <strong>${derash} ETB</strong><br/>` +
+        `የወጡ ቁጥሮች: <strong>${drawn.length}/75</strong>`;
+      document.getElementById("winModal").classList.add("show");
+      publishRoundState("finished", selectedCard, getUserId());
