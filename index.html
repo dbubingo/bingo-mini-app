@@ -287,4 +287,57 @@
         </div>
         <div class="state-box" id="sideStateBox">
           <div class="watch-title" id="timerTitle">35s</div>
-          <div class="watch-sub" id="timerSub">1 
+          <div class="watch-sub" id="timerSub">1 ካርድ (5×5) በቁጥር ምረጥ። ጊዜ ሲያልቅ ጨዋታው ይጀምራል።</div>
+          <div class="card-5x5" id="playerCardGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn-leave" id="leaveBtn" type="button">LEAVE</button>
+      <button class="btn-refresh" id="refreshBtn" type="button">REFRESH</button>
+      <button class="btn-watch" id="modeBtn" type="button">CARD VIEW</button>
+    </div>
+
+    <div class="box">
+      <div style="font-weight:800;font-size:13px;">የካርድ ቁጥር ብቻ ምረጥ (1–200) — <span id="pickedCardLabel">#1</span></div>
+      <div class="jump-row">
+        <button class="btn-refresh" id="prevCardBtn" type="button" style="width:auto;">-</button>
+        <input id="jumpCardInput" type="number" min="1" max="200" value="1" placeholder="1 - 200" />
+        <button class="btn-refresh" id="nextCardBtn" type="button" style="width:auto;">+</button>
+        <button class="btn-refresh" id="jumpCardBtn" type="button" style="width:auto;white-space:nowrap;">ምረጥ</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+        <button class="btn-primary" id="joinNowBtn" type="button">ካርድ ያዝ & ጀምር</button>
+        <button class="btn-refresh" id="randomCardBtn" type="button">Random</button>
+        <button class="btn-refresh" id="syncBtn" type="button">Sync</button>
+      </div>
+      <div class="msg" id="roomMsg"></div>
+    </div>
+
+    <div class="box">
+      <div style="font-weight:800;font-size:13px;margin-bottom:6px;">Telebirr Deposit (0928444431 - Samuel)</div>
+      <form id="depositForm">
+        <input id="userIdInput" type="text" placeholder="Telegram User ID" required />
+        <input id="amountInput" type="number" min="10" placeholder="Amount (ETB)" required />
+        <input id="txInput" type="text" placeholder="TX ID" required />
+        <button class="btn-primary" id="submitDepositBtn" type="submit">Submit Deposit</button>
+      </form>
+      <div class="msg" id="depositMsg"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="winModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px;color:#fef08a;">🎉 እንኳን ደስ አለህ! (Congratulations!) — BINGO!</h3>
+      <div id="winDetails" style="font-size:13px;margin-bottom:12px;line-height:1.55;"></div>
+      <button class="btn-primary" id="nextRoundBtn" type="button">አዲስ ዙር ጀምር (35s)</button>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener("error", (ev) => {
+      const b = document.getElementById("errBanner");
+      if (b) {
+        b.style.display = "block";
+        b.textContent = "Script Error: " + (ev.message || "
