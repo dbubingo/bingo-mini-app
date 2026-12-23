@@ -430,6 +430,7 @@
     </div>
     <div id="cartelaGrid" class="cartela-grid"></div>
     <div id="cardsWrap"></div>
+    <button type="button" class="btn-ok" id="checkBingoBtn" style="width:100%;margin-bottom:6px;">BINGO (Verify Win)</button>
     <button type="button" class="btn-primary" id="manualDrawBtn" style="width:100%;margin-bottom:6px;">Draw 1 (Manual)</button>
     <div id="gameStatus" class="status"></div>
   </div>
@@ -601,24 +602,62 @@
       el.textContent = msg;
     }
 
-    function checkWin(markedGrid) {
-      for (let r = 0; r < 5; r++) if (markedGrid[r].every(Boolean)) return { won: true, type: `Row ${r + 1}` };
-      for (let c = 0; c < 5; c++) if ([0,1,2,3,4].every((r) => markedGrid[r][c])) return { won: true, type: `Column ${c + 1}` };
-      if ([0,1,2,3,4].every((i) => markedGrid[i][i])) return { won: true, type: "Diagonal 1" };
-      if ([0,1,2,3,4].every((i) => markedGrid[i][4 - i])) return { won: true, type: "Diagonal 2" };
-      if (markedGrid[0][0] && markedGrid[0][4] && markedGrid[4][0] && markedGrid[4][4]) return { won: true, type: "Four Corners" };
+    function verifyCardWin(cardNumber, markedGrid) {
+      const grid = getCartela200(cardNumber);
+      const calledSet = new Set(state.calledNumbers);
+      const valid = (r, c) => (r === 2 && c === 2) || (markedGrid[r][c] && calledSet.has(grid[r][c]));
+
+      for (let r = 0; r < 5; r++) if ([0,1,2,3,4].every((c) => valid(r, c))) return { won: true, type: `Row ${r + 1}` };
+      for (let c = 0; c < 5; c++) if ([0,1,2,3,4].every((r) => valid(r, c))) return { won: true, type: `Column ${c + 1}` };
+      if ([0,1,2,3,4].every((i) => valid(i, i))) return { won: true, type: "Diagonal 1" };
+      if ([0,1,2,3,4].every((i) => valid(i, 4 - i))) return { won: true, type: "Diagonal 2" };
+      if (valid(0, 0) && valid(0, 4) && valid(4, 0) && valid(4, 4)) return { won: true, type: "Four Corners" };
       return { won: false, type: null };
     }
 
-    function maybeShowCongra(cardNumber, marks) {
-      if (state.winShown) return;
-      const res = checkWin(marks);
-      if (!res.won) return;
-      state.winShown = true;
+    async function onVerifyClaim(winningCardNumber) {
+      return {
+        roundId: state.roundId,
+        cartela: winningCardNumber,
+        calledNumbers: state.calledNumbers
+      };
+    }
+
+    function showCongraModal(cardNumber, type) {
       const { derash, fee } = calcPayout(state.playersCount, state.bet);
-      document.getElementById("congraPattern").textContent = `Cartela #${cardNumber} — ${res.type}`;
+      document.getElementById("congraPattern").textContent = `Cartela #${cardNumber} — ${type}`;
       document.getElementById("congraPrize").textContent = `Derash (85%): ${derash} ETB | Fee (15%): ${fee} ETB`;
-      document.getElementById("congraModal").classList.add("show");
+      const modal = document.getElementById("congraModal");
+      modal.classList.add("show");
+      modal.setAttribute("aria-hidden", "false");
+
+      const claimBtn = document.getElementById("claimBtn");
+      claimBtn.disabled = false;
+      claimBtn.textContent = "Claim Win";
+      claimBtn.onclick = async () => {
+        claimBtn.disabled = true;
+        claimBtn.textContent = "Checking...";
+        try {
+          await onVerifyClaim(cardNumber);
+          claimBtn.textContent = "Verified!";
+        } catch {
+          claimBtn.disabled = false;
+          claimBtn.textContent = "Retry";
+        }
+      };
+    }
+
+    function maybeShowCongra(cardNumber, marks, manualTrigger = false) {
+      if (state.winShown && !manualTrigger) return;
+      const res = verifyCardWin(cardNumber, marks);
+      if (!res.won) {
+        if (manualTrigger) {
+          setGameMsg("ገና አልተዘጋም — የወጡ ቁጥሮችን በትክክል መስመርህን አረጋግጥ።", "error");
+        }
+        return;
+      }
+      state.winShown = true;
+      showCongraModal(cardNumber, res.type);
     }
 
     function renderCartelaGrid() {
@@ -695,7 +734,7 @@
                 if (isFree) return;
                 marks[r][c] = !marks[r][c];
                 renderCardsWrap();
-                maybeShowCongra(cardNumber, marks);
+                maybeShowCongra(cardNumber, marks, false);
               });
             }
             gridEl.appendChild(btn);
@@ -727,6 +766,7 @@
       renderRecentChips();
       renderCardsWrap();
       speak(label);
+      state.myCartelas.forEach((marks, cardNumber) => maybeShowCongra(cardNumber, marks, false));
     }
 
     function startAutoDraw(enable) {
@@ -777,6 +817,22 @@
       setGameMsg(`Cartela #${num} ተይዟል።`, "ok");
     });
 
+    document.getElementById("checkBingoBtn").addEventListener("click", () => {
+      if (state.myCartelas.size === 0) {
+        setGameMsg("መጀመሪያ ካርቴላ ያዝ።", "error");
+        return;
+      }
+      for (const [cardNumber, marks] of state.myCartelas.entries()) {
+        const res = verifyCardWin(cardNumber, marks);
+        if (res.won) {
+          state.winShown = true;
+          showCongraModal(cardNumber, res.type);
+          return;
+        }
+      }
+      setGameMsg("ገና አልተዘጋም — የወጡ ቁጥሮችን በትክክል መስመርህን አረጋግጥ።", "error");
+    });
+
     document.getElementById("manualDrawBtn").addEventListener("click", () => {
       roundPhase = "playing";
       drawOne();
@@ -802,7 +858,9 @@
       renderWatchBox();
     });
     document.getElementById("closeCongraBtn").addEventListener("click", () => {
-      document.getElementById("congraModal").classList.remove("show");
+      const modal = document.getElementById("congraModal");
+      modal.classList.remove("show");
+      modal.setAttribute("aria-hidden", "true");
     });
 
     document.getElementById("depositForm").addEventListener("submit", async (e) => {
