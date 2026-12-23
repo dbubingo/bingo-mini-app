@@ -32,21 +32,33 @@
       padding: 10px 14px;
       margin-bottom: 12px;
     }
-    .wallet-bar .label {
-      font-size: 13px;
-      color: #94a3b8;
+    .wallet-bar .label { font-size: 13px; color: #94a3b8; }
+    .wallet-bar .amount { font-size: 18px; font-weight: 700; color: #22c55e; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
     }
-    .wallet-bar .amount {
-      font-size: 18px;
+    .cell {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 14px 6px;
+      text-align: center;
       font-weight: 700;
-      color: #22c55e;
+      cursor: pointer;
     }
-    .wallet-bar button {
-      width: auto;
-      margin: 0;
-      padding: 6px 12px;
-      font-size: 13px;
-      background: #334155;
+    .cell.free, .cell.marked {
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #fff;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     input, button {
       width: 100%;
@@ -61,11 +73,6 @@
       background: #1e293b;
       color: #f8fafc;
     }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
     button {
       background: #2563eb;
       color: #fff;
@@ -73,344 +80,169 @@
       font-weight: 600;
       cursor: pointer;
     }
-    button.join-btn {
-      background: #16a34a;
-      font-size: 16px;
-    }
-    button.join-btn:disabled {
-      background: #475569;
-      cursor: not-allowed;
-    }
-    button.secondary {
-      background: #334155;
-    }
-    .stats {
-      display: flex;
-      justify-content: space-between;
-      font-size: 14px;
-      margin: 8px 0 12px;
-      color: #cbd5e1;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      margin-bottom: 16px;
-    }
-    .cell {
+    .card-box {
       background: #1e293b;
       border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 14px 4px;
-      text-align: center;
-      font-weight: 700;
-      cursor: pointer;
-      user-select: none;
-    }
-    .header-cell {
-      background: #0b1220;
-      color: #22c55e;
-      cursor: default;
-    }
-    .marked {
-      background: #15803d;
-      border-color: #22c55e;
-      color: #fff;
-    }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 14px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: 18px;
-    }
-    .payment-box {
-      background: #1e3a8a;
-      padding: 12px;
+    .notice {
+      background: #1d4ed8;
       border-radius: 8px;
+      padding: 12px;
       margin-bottom: 12px;
-      font-size: 14px;
-      border: 1px solid #3b82f6;
       text-align: center;
       line-height: 1.5;
     }
-    .payment-box strong.title {
-      color: #93c5fd;
-      display: block;
-      margin-bottom: 4px;
-    }
     .status-box {
-      margin-top: 10px;
-      margin-bottom: 10px;
       padding: 10px;
       border-radius: 8px;
-      font-size: 14px;
+      margin-top: 8px;
       display: none;
-      white-space: pre-wrap;
     }
-    .ok {
-      display: block;
-      background: #14532d;
-      color: #dcfce7;
-    }
-    .err {
-      display: block;
-      background: #7f1d1d;
-      color: #fee2e2;
-    }
-    .footer {
-      margin-top: 12px;
-      padding: 10px;
-      border-radius: 8px;
-      background: #1e293b;
-      color: #94a3b8;
-      font-size: 13px;
-      text-align: center;
-    }
+    .status-box.ok { display: block; background: #14532d; color: #dcfce7; }
+    .status-box.err { display: block; background: #7f1d1d; color: #fecaca; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>DBU Bingo 5×5</h1>
+    <h1>DBU Bingo 5x5</h1>
 
     <div class="wallet-bar">
       <div>
-        <div class="label">ቀሪ ሂሳብ (Balance)</div>
-        <div id="balanceText" class="amount">0.00 ETB</div>
+        <div class="label">Balance</div>
+        <div class="amount" id="balanceText">0 ETB</div>
       </div>
-      <button id="refreshBalBtn" type="button">አድስ</button>
-    </div>
-
-    <input id="playerName" type="text" placeholder="Your name (optional)" />
-
-    <button id="joinRoundBtn" class="join-btn" type="button">Join Round (10 ETB)</button>
-    <div id="roundStatus" class="status-box"></div>
-
-    <div class="row">
-      <button id="newCardBtn" type="button">New Card</button>
-      <button id="voiceBtn" class="secondary" type="button">Voice: ON</button>
-    </div>
-    <button id="autoDrawBtn" class="secondary" type="button">Auto Draw</button>
-
-    <div class="stats">
-      <span id="markedCount">Marked: 1/25</span>
-      <span id="lastDraw">Last: -</span>
+      <button id="refreshBtn" type="button" style="width:auto;margin:0;">Refresh / አድስ</button>
     </div>
 
     <div id="bingoGrid" class="grid"></div>
 
-    <div class="card">
-      <h2>Telebirr Deposit</h2>
-      <div class="payment-box">
-        <strong class="title">⚠️ በTelebirr ገንዘብ ለማስገባት</strong>
-        ወደ ስልክ ቁጥር: <strong style="color: #fff; font-size: 16px;">0928444431</strong> (Samuel)<br />
+    <div class="row">
+      <button id="newCardBtn" type="button">New Card</button>
+      <button id="voiceBtn" type="button">Voice: ON</button>
+    </div>
+    <button id="autoDrawBtn" type="button">Auto Draw</button>
+
+    <div class="card-box">
+      <h3>Telebirr Deposit</h3>
+      <div class="notice">
+        ⚠️ በTelebirr ገንዘብ ለማስገባት<br />
+        ወደ ስልክ ቁጥር: <strong>0928444431 (Samuel)</strong><br />
         በTelebirr ብር ከላኩ በኋላ የደረሰኝ ቁጥር (TX ID) ከታች ያስገቡ!
       </div>
-
       <form id="telebirrForm">
-        <input id="userIdInput" type="text" placeholder="Telegram User ID (optional if in Telegram)" />
-        <input id="amountInput" type="number" step="0.01" min="1" placeholder="Amount (ETB)" required />
-        <input id="txIdInput" type="text" placeholder="Telebirr Transaction ID (tx_id)" required />
+        <input id="useridInput" type="text" placeholder="Telegram User ID" required />
+        <input id="amountInput" type="number" min="10" placeholder="Amount (ETB)" required />
+        <input id="txInput" type="text" placeholder="TX ID" required />
         <button id="submitDepositBtn" type="submit">Submit Deposit</button>
       </form>
       <div id="depositStatus" class="status-box"></div>
     </div>
-
-    <div id="tgStatus" class="footer">Telegram Mini App ready.</div>
   </div>
 
   <script>
-    const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_z0upyeYzYeutQNSI3AC11w_hC1pFCr2";
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_KEY = "YOUR_SUPABASE_KEY";
 
     const sbHeaders = {
-      "Content-Type": "application/json",
-      "apikey": SUPABASE_ANON_KEY,
-      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json"
     };
 
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
       tg.expand();
-      const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (tgUser && tgUser.id) {
-        document.getElementById("userIdInput").value = String(tgUser.id);
+    }
+
+    let voiceEnabled = true;
+    let autoTimer = null;
+
+    function getUserId() {
+      const inputVal = document.getElementById("useridInput").value.trim();
+      if (inputVal) return inputVal;
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+        return String(tg.initDataUnsafe.user.id);
+      }
+      return "guest";
+    }
+
+    function speak(label) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      const utter = new SpeechSynthesisUtterance(label);
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    }
+
+    function generateCard() {
+      const ranges = [
+        [1, 15],
+        [16, 30],
+        [31, 45],
+        [46, 60],
+        [61, 75]
+      ];
+      const cols = ranges.map(([min, max]) => {
+        const pool = [];
+        for (let n = min; n <= max; n++) pool.push(n);
+        pool.sort(() => Math.random() - 0.5);
+        return pool.slice(0, 5);
+      });
+
+      const grid = document.getElementById("bingoGrid");
+      grid.innerHTML = "";
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          if (r === 2 && c === 2) {
+            cell.textContent = "FREE";
+            cell.classList.add("free", "marked");
+          } else {
+            const val = cols[c][r];
+            cell.textContent = String(val);
+            cell.onclick = () => cell.classList.toggle("marked");
+          }
+          grid.appendChild(cell);
+        }
       }
     }
 
-    function getUserId() {
-      const rawUserId = document.getElementById("userIdInput").value.trim();
-      const playerName = document.getElementById("playerName").value.trim();
-      return rawUserId || playerName || "guest";
+    function drawNumber() {
+      const num = Math.floor(Math.random() * 75) + 1;
+      const letter = num <= 15 ? "B" : num <= 30 ? "I" : num <= 45 ? "N" : num <= 60 ? "G" : "O";
+      const label = `${letter}-${num}`;
+      speak(label);
+      return label;
+    }
+
+    function showStatus(msg, ok) {
+      const statusBox = document.getElementById("depositStatus");
+      statusBox.textContent = msg;
+      statusBox.className = "status-box " + (ok ? "ok" : "err");
     }
 
     async function loadBalance() {
+      if (SUPABASE_URL.startsWith("YOUR_") || SUPABASE_KEY.startsWith("YOUR_")) return;
       const userId = getUserId();
-      const balEl = document.getElementById("balanceText");
       try {
         const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/profiles?user_id=eq.${encodeURIComponent(userId)}&select=balance`,
+          `${SUPABASE_URL}/rest/v1/deposits?user_id=eq.${encodeURIComponent(userId)}&status=eq.approved&select=amount`,
           { headers: sbHeaders }
         );
         if (!res.ok) return;
         const rows = await res.json();
-        const bal = rows.length > 0 ? Number(rows[0].balance) : 0;
-        balEl.textContent = `${bal.toFixed(2)} ETB`;
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    const roundStatus = document.getElementById("roundStatus");
-    const joinRoundBtn = document.getElementById("joinRoundBtn");
-
-    function showRoundStatus(msg, ok) {
-      roundStatus.textContent = msg;
-      roundStatus.className = "status-box " + (ok ? "ok" : "err");
-    }
-
-    joinRoundBtn.addEventListener("click", async () => {
-      const userId = getUserId();
-      joinRoundBtn.disabled = true;
-      joinRoundBtn.textContent = "በመግባት ላይ...";
-
-      try {
-        const rRes = await fetch(
-          `${SUPABASE_URL}/rest/v1/game_rounds?status=eq.open&order=id.desc&limit=1`,
-          { headers: sbHeaders }
-        );
-        const rounds = await rRes.json();
-        if (!rRes.ok || !rounds.length) {
-          throw new Error("በአሁኑ ጊዜ ክፍት ዙር የለም።");
-        }
-        const roundId = rounds[0].id;
-
-        const jRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/enter_bingo_round`, {
-          method: "POST",
-          headers: sbHeaders,
-          body: JSON.stringify({
-            p_round_id: roundId,
-            p_user_id: userId
-          })
-        });
-
-        const data = await jRes.json().catch(() => null);
-        if (!jRes.ok) {
-          const errMsg = (data && data.message) || "መግባት አልተቻለም";
-          if (errMsg.toLowerCase().includes("insufficient")) {
-            throw new Error("በቂ ቀሪ ሂሳብ የለም! እባክዎ መጀመሪያ በTelebirr ብር ያስገቡ።");
-          }
-          if (errMsg.toLowerCase().includes("duplicate") || errMsg.toLowerCase().includes("unique")) {
-            throw new Error(`በዙር #${roundId} ውስጥ አስቀድመው ገብተዋል።`);
-          }
-          throw new Error(errMsg);
-        }
-
-        document.getElementById("balanceText").textContent = `${Number(data).toFixed(2)} ETB`;
-        showRoundStatus(`✅ በዙር #${roundId} በተሳካ ሁኔታ ገብተዋል! (10 ETB ተቀንሷል)`, true);
-        generateCard();
-      } catch (err) {
-        showRoundStatus(`❌ ${err.message}`, false);
-      } finally {
-        joinRoundBtn.disabled = false;
-        joinRoundBtn.textContent = "Join Round (10 ETB)";
-      }
-    });
-
-    document.getElementById("refreshBalBtn").addEventListener("click", loadBalance);
-
-    const ranges = [
-      ["B", 1, 15],
-      ["I", 16, 30],
-      ["N", 31, 45],
-      ["G", 46, 60],
-      ["O", 61, 75]
-    ];
-
-    let card = [];
-    let marked = new Set(["2-2"]);
-    let voiceEnabled = true;
-    let drawn = [];
-    let autoTimer = null;
-
-    function pickColumn(min, max) {
-      const pool = [];
-      for (let n = min; n <= max; n++) pool.push(n);
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      return pool.slice(0, 5);
-    }
-
-    function generateCard() {
-      const cols = ranges.map(([, min, max]) => pickColumn(min, max));
-      card = [];
-      for (let r = 0; r < 5; r++) {
-        const row = [];
-        for (let c = 0; c < 5; c++) {
-          row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
-        }
-        card.push(row);
-      }
-      marked = new Set(["2-2"]);
-      renderGrid();
-    }
-
-    function renderGrid() {
-      const grid = document.getElementById("bingoGrid");
-      grid.innerHTML = "";
-      ranges.forEach(([letter]) => {
-        const h = document.createElement("div");
-        h.className = "cell header-cell";
-        h.textContent = letter;
-        grid.appendChild(h);
-      });
-
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const key = `${r}-${c}`;
-          const el = document.createElement("div");
-          el.className = "cell" + (marked.has(key) ? " marked" : "");
-          el.textContent = card[r][c];
-          el.onclick = () => {
-            if (r === 2 && c === 2) return;
-            if (marked.has(key)) marked.delete(key);
-            else marked.add(key);
-            renderGrid();
-          };
-          grid.appendChild(el);
-        }
-      }
-      document.getElementById("markedCount").textContent = `Marked: ${marked.size}/25`;
-    }
-
-    function speak(text) {
-      if (!voiceEnabled || !("speechSynthesis" in window)) return;
-      const u = new SpeechSynthesisUtterance(text);
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
-    }
-
-    function drawNumber() {
-      if (drawn.length >= 75) drawn = [];
-      let num;
-      do {
-        num = Math.floor(Math.random() * 75) + 1;
-      } while (drawn.includes(num));
-      drawn.push(num);
-      const letter = ranges.find(([, min, max]) => num >= min && num <= max)[0];
-      const label = `${letter}-${num}`;
-      document.getElementById("lastDraw").textContent = `Last: ${label}`;
-      speak(label);
+        const total = rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+        document.getElementById("balanceText").textContent = `${total} ETB`;
+      } catch (_) {}
     }
 
     document.getElementById("newCardBtn").onclick = generateCard;
+    document.getElementById("refreshBtn").onclick = loadBalance;
     document.getElementById("voiceBtn").onclick = (e) => {
       voiceEnabled = !voiceEnabled;
       e.target.textContent = `Voice: ${voiceEnabled ? "ON" : "OFF"}`;
@@ -428,19 +260,13 @@
     };
 
     const form = document.getElementById("telebirrForm");
-    const statusBox = document.getElementById("depositStatus");
     const submitBtn = document.getElementById("submitDepositBtn");
-
-    function showStatus(msg, ok) {
-      statusBox.textContent = msg;
-      statusBox.className = "status-box " + (ok ? "ok" : "err");
-    }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const userId = getUserId();
       const amount = Number(document.getElementById("amountInput").value);
-      const txId = document.getElementById("txIdInput").value.trim();
+      const txId = document.getElementById("txInput").value.trim();
 
       if (!amount || amount <= 0 || !txId) {
         showStatus("Please enter a valid amount and transaction ID.", false);
@@ -470,7 +296,7 @@
         showStatus(`Deposit saved (status: pending). TX: ${txId}`, true);
         form.reset();
         if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
-          document.getElementById("userIdInput").value = String(tg.initDataUnsafe.user.id);
+          document.getElementById("useridInput").value = String(tg.initDataUnsafe.user.id);
         }
       } catch (err) {
         showStatus(`Failed to save deposit: ${err.message}`, false);
@@ -479,6 +305,10 @@
         submitBtn.textContent = "Submit Deposit";
       }
     });
+
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+      document.getElementById("useridInput").value = String(tg.initDataUnsafe.user.id);
+    }
 
     generateCard();
     loadBalance();
