@@ -309,7 +309,7 @@
         <div class="wallet-box"><small>MAIN WALLET</small><strong id="mainWallet">0</strong></div>
         <div class="wallet-box"><small>PLAY WALLET</small><strong id="playWallet">0</strong></div>
         <div class="wallet-box"><small>STAKE</small><strong id="stakeVal">50</strong></div>
-        <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">0 s</strong></div>
+        <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">25 s</strong></div>
       </div>
 
       <div class="picker-wrap" style="margin-top:8px;">
@@ -427,7 +427,7 @@
     const SUPABASE_ANON_KEY = "";
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-deposit` : "";
     const COMMISSION_RATE = 0.15;
-    const START_COUNTDOWN = 37;
+    const START_COUNTDOWN = 25;
     const GRACE_COUNTDOWN = 15;
     const MIN_PLAYERS_TO_START = 2;
 
@@ -453,7 +453,8 @@
       drawTimer: null,
       roundTimer: null,
       bingoShown: false,
-      winningCells: new Set()
+      winningCells: new Set(),
+      locking: false
     };
 
     function activeCartel() {
@@ -602,6 +603,55 @@
       return null;
     }
 
+    async function lockCartelByNumber(num, { silentBalanceAlert = false } = {}) {
+      if (num === null || state.locking) return false;
+      if (state.takenCartels.has(num) && !state.lockedCartels.has(num)) {
+        alert("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
+        return false;
+      }
+      if (state.lockedCartels.has(num)) {
+        state.selectedCartel = num;
+        renderAll();
+        return true;
+      }
+      if (state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
+        if (!silentBalanceAlert) {
+          alert("ብር አልተመደበም! መጀመሪያ Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
+        }
+        return false;
+      }
+
+      state.locking = true;
+      try {
+        await rpcCall("lock_cartela", {
+          p_round_id: state.roundId,
+          p_cartela_no: num,
+          p_telegram_id: state.userId,
+        });
+        if (state.stake > 0) {
+          let rem = state.stake;
+          const fromPlay = Math.min(state.playWallet, rem);
+          state.playWallet -= fromPlay;
+          rem -= fromPlay;
+          state.mainWallet = Math.max(0, state.mainWallet - rem);
+        }
+        state.lockedCartels.add(num);
+        state.takenCartels.add(num);
+        state.selectedCartel = num;
+        if (state.takenCartels.size >= MIN_PLAYERS_TO_START && state.countdown < GRACE_COUNTDOWN) {
+          state.countdown = GRACE_COUNTDOWN;
+        }
+        renderAll();
+        syncWallet();
+        return true;
+      } catch (e) {
+        alert(e.message);
+        return false;
+      } finally {
+        state.locking = false;
+      }
+    }
+
     function renderPicker() {
       const el = document.getElementById("pickerGrid");
       el.innerHTML = "";
@@ -621,10 +671,11 @@
         } else if (isSelected) {
           btn.classList.add("selected");
         }
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
           if (isTakenByOther) return;
           state.selectedCartel = i;
           renderAll();
+          await lockCartelByNumber(i, { silentBalanceAlert: true });
         });
         el.appendChild(btn);
       }
@@ -848,37 +899,7 @@
         alert("መጀመሪያ ካርቴላ ምረጥ።");
         return;
       }
-      if (state.takenCartels.has(state.selectedCartel) && !state.lockedCartels.has(state.selectedCartel)) {
-        alert("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
-        return;
-      }
-      if (state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
-        alert("ብር አልተመደበም! መጀመሪያ Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
-        return;
-      }
-      try {
-        await rpcCall("lock_cartela", {
-          p_round_id: state.roundId,
-          p_cartela_no: state.selectedCartel,
-          p_telegram_id: state.userId,
-        });
-        if (!state.lockedCartels.has(state.selectedCartel) && state.stake > 0) {
-          let rem = state.stake;
-          const fromPlay = Math.min(state.playWallet, rem);
-          state.playWallet -= fromPlay;
-          rem -= fromPlay;
-          state.mainWallet = Math.max(0, state.mainWallet - rem);
-        }
-        state.lockedCartels.add(state.selectedCartel);
-        state.takenCartels.add(state.selectedCartel);
-        if (state.takenCartels.size >= MIN_PLAYERS_TO_START && state.countdown < GRACE_COUNTDOWN) {
-          state.countdown = GRACE_COUNTDOWN;
-        }
-        renderAll();
-        syncWallet();
-      } catch (e) {
-        alert(e.message);
-      }
+      await lockCartelByNumber(state.selectedCartel, { silentBalanceAlert: false });
     });
 
     document.getElementById("openDepositBtn").addEventListener("click", () => document.getElementById("depositModal").classList.add("show"));
