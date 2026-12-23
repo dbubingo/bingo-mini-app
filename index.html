@@ -150,7 +150,7 @@
     .state-box {
       background: #2f1e5e;
       border-radius: 10px;
-      padding: 14px 10px;
+      padding: 12px 8px;
       text-align: center;
       min-height: 220px;
       display: flex;
@@ -158,13 +158,13 @@
       justify-content: center;
       gap: 8px;
     }
-    .watch-title { font-size: 18px; font-weight: 900; color: #f8fafc; line-height: 1.25; }
-    .watch-sub { font-size: 12px; color: #e2e8f0; line-height: 1.5; }
+    .watch-title { font-size: 18px; font-weight: 900; color: #fde047; line-height: 1.25; }
+    .watch-sub { font-size: 11px; color: #e2e8f0; line-height: 1.45; }
     .card-5x5 {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 4px;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .c-cell {
       background: #1e143d;
@@ -254,15 +254,15 @@
 <body>
   <div class="app">
     <div class="top-bar">
-      <div>DBU BINGO</div>
+      <div>DBU BINGO (1–75)</div>
       <div class="wallet-chip" id="balanceChip">0 ETB</div>
     </div>
 
     <div class="stats-bar">
       <div class="stat"><div class="k">Game ID</div><div class="v" id="gameIdText">DBU101</div></div>
       <div class="stat"><div class="k">Players</div><div class="v" id="playersText">1</div></div>
-      <div class="stat"><div class="k">Bet</div><div class="v">10</div></div>
-      <div class="stat"><div class="k">Derash</div><div class="v" id="derashText">100</div></div>
+      <div class="stat"><div class="k">Bet</div><div class="v" id="betText">10</div></div>
+      <div class="stat"><div class="k">Derash 25%</div><div class="v" id="derashText">2.5</div></div>
       <div class="stat"><div class="k">Called</div><div class="v" id="calledCountText">0</div></div>
     </div>
 
@@ -289,7 +289,7 @@
         </div>
         <div class="state-box" id="sideStateBox">
           <div class="watch-title" id="timerTitle">35s</div>
-          <div class="watch-sub" id="timerSub">ካርድ #1–200 ምረጥ። ጊዜ ሲያልቅ ጨዋታው ይጀምራል።</div>
+          <div class="watch-sub" id="timerSub">1 ካርድ (5×5) ምረጥ። ጊዜ ሲያልቅ ጨዋታው ይጀምራል።</div>
           <div class="card-5x5" id="playerCardGrid"></div>
         </div>
       </div>
@@ -302,9 +302,12 @@
     </div>
 
     <div class="box">
-      <div style="font-weight:800;font-size:13px;">ካርድ ምረጥ (#1–#200) — <span id="pickedCardLabel">#1</span></div>
+      <div style="font-weight:800;font-size:13px;">1 ካርድ ብቻ ምረጥ (#1–#200) — <span id="pickedCardLabel">#1</span></div>
       <div class="card-strip" id="cardStrip"></div>
-      <button class="btn-primary" id="joinNowBtn" type="button">በዚህ ካርድ ግባ / RESET</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-primary" id="joinNowBtn" type="button">አሁን ጀምር</button>
+        <button class="btn-refresh" id="addPlayerBtn" type="button">+1 Player (Demo)</button>
+      </div>
     </div>
 
     <div class="box">
@@ -321,9 +324,9 @@
 
   <div class="modal" id="winModal">
     <div class="modal-box">
-      <h3 style="margin:0 0 8px;color:#fef08a;">🎉 BINGO! እንኳን ደስ አለህ!</h3>
-      <div id="winDetails" style="font-size:13px;margin-bottom:12px;line-height:1.5;"></div>
-      <button class="btn-primary" id="nextRoundBtn" type="button">አዲስ ዙር ጀምር</button>
+      <h3 style="margin:0 0 8px;color:#fef08a;">🎉 BINGO! ጨዋታው ቆሟል!</h3>
+      <div id="winDetails" style="font-size:13px;margin-bottom:12px;line-height:1.55;"></div>
+      <button class="btn-primary" id="nextRoundBtn" type="button">አዲስ ዙር ጀምር (35s)</button>
     </div>
   </div>
 
@@ -339,6 +342,10 @@
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) { tg.ready(); tg.expand(); }
 
+    const BET_AMOUNT = 10;
+    const DERASH_RATE = 0.25;
+
+    let playersCount = 1;
     let selectedCard = 1;
     let cardNumbers = [];
     let drawn = [];
@@ -354,6 +361,21 @@
       if (v) return v;
       if (tg?.initDataUnsafe?.user?.id) return String(tg.initDataUnsafe.user.id);
       return "guest";
+    }
+
+    function getPotTotal() {
+      return playersCount * BET_AMOUNT;
+    }
+
+    function getDerashAmount() {
+      return Number((getPotTotal() * DERASH_RATE).toFixed(2));
+    }
+
+    function updateStatsUI() {
+      document.getElementById("playersText").textContent = playersCount;
+      document.getElementById("betText").textContent = BET_AMOUNT;
+      document.getElementById("derashText").textContent = getDerashAmount();
+      document.getElementById("calledCountText").textContent = drawn.length;
     }
 
     function letterFor(n) {
@@ -421,145 +443,4 @@
           selectedCard = i;
           document.getElementById("pickedCardLabel").textContent = "#" + i;
           document.querySelectorAll(".pick-c").forEach(x => x.classList.remove("active"));
-          b.classList.add("active");
-          renderPlayerCard();
-        };
-        el.appendChild(b);
-      }
-    }
-
-    function renderPlayerCard() {
-      cardNumbers = seededCard(selectedCard);
-      const el = document.getElementById("playerCardGrid");
-      el.innerHTML = "";
-      cardNumbers.forEach((n, idx) => {
-        const d = document.createElement("div");
-        d.className = "c-cell" + (n === 0 ? " free marked" : "");
-        d.dataset.num = n;
-        d.dataset.idx = idx;
-        d.textContent = n === 0 ? "FREE" : n;
-        d.onclick = () => {
-          if (lockedWin || n === 0) return;
-          d.classList.toggle("marked");
-          checkWin();
-        };
-        el.appendChild(d);
-      });
-    }
-
-    function checkWin() {
-      if (lockedWin) return;
-      const cells = Array.from(document.querySelectorAll("#playerCardGrid .c-cell"));
-      const marked = i => cells[i]?.classList.contains("marked");
-      const lines = [
-        [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
-        [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
-        [0,6,12,18,24],[4,8,12,16,20],[0,4,20,24]
-      ];
-      const hit = lines.find(line => line.every(marked));
-      if (!hit) return;
-      lockedWin = true;
-      clearInterval(drawTimer);
-      hit.forEach(i => cells[i].classList.add("win"));
-      playBeep(1046);
-      document.getElementById("winDetails").innerHTML =
-        `ካርድ <strong>#${selectedCard}</strong> • User: <strong>${getUserId()}</strong><br/>የወጡ ቁጥሮች: <strong>${drawn.length}/75</strong>`;
-      document.getElementById("winModal").classList.add("show");
-    }
-
-    function callNextNumber() {
-      if (lockedWin) return;
-      if (drawn.length >= 75) { clearInterval(drawTimer); return; }
-      let n;
-      do { n = Math.floor(Math.random() * 75) + 1; } while (drawn.includes(n));
-      drawn.push(n);
-
-      document.querySelectorAll(".n-cell.latest").forEach(x => x.classList.remove("latest"));
-      const cell = document.getElementById("bnum-" + n);
-      if (cell) { cell.classList.add("called", "latest"); }
-
-      const label = `${letterFor(n)}-${n}`;
-      document.getElementById("currentOrb").textContent = label;
-      document.getElementById("calledCountText").textContent = drawn.length;
-
-      const last5 = drawn.slice(-5).reverse().map(x => `${letterFor(x)}-${x}`);
-      document.getElementById("recentPills").innerHTML =
-        last5.map(t => `<div class="recent-pill">${t}</div>`).join("");
-
-      const cardCell = document.querySelector(`#playerCardGrid .c-cell[data-num="${n}"]`);
-      if (cardCell) cardCell.classList.add("marked");
-
-      playBeep(880);
-      checkWin();
-    }
-
-    function startGameRound() {
-      clearInterval(pickTimer);
-      clearInterval(drawTimer);
-      inPlay = true;
-      lockedWin = false;
-      drawn = [];
-      buildBoard75();
-      renderPlayerCard();
-      document.getElementById("currentOrb").textContent = "-";
-      document.getElementById("calledCountText").textContent = "0";
-      document.getElementById("recentPills").innerHTML = "";
-      document.getElementById("timerTitle").textContent = "IN PLAY";
-      document.getElementById("timerSub").textContent = "ቁጥሮች እየተጠሩ ነው (1–75)።";
-      if (document.getElementById("autoToggle").checked) {
-        callNextNumber();
-        drawTimer = setInterval(callNextNumber, 3000);
-      }
-    }
-
-    function startCountdown() {
-      clearInterval(drawTimer);
-      clearInterval(pickTimer);
-      inPlay = false;
-      lockedWin = false;
-      pickLeft = 35;
-      buildBoard75();
-      renderPlayerCard();
-      document.getElementById("timerTitle").textContent = "35s";
-      document.getElementById("timerSub").textContent = "ካርድ #1–200 ምረጥ። ጊዜ ሲያልቅ ጨዋታው ይጀምራል።";
-      pickTimer = setInterval(() => {
-        pickLeft -= 1;
-        document.getElementById("timerTitle").textContent = pickLeft + "s";
-        if (pickLeft <= 0) startGameRound();
-      }, 1000);
-    }
-
-    async function loadBalance() {
-      try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/deposits?user_id=eq.${encodeURIComponent(getUserId())}&status=eq.approved&select=amount`,
-          { headers: sbHeaders }
-        );
-        if (!res.ok) return;
-        const rows = await res.json();
-        const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
-        document.getElementById("balanceChip").textContent = `${total} ETB`;
-      } catch (_) {}
-    }
-
-    document.getElementById("joinNowBtn").onclick = startGameRound;
-    document.getElementById("nextRoundBtn").onclick = () => {
-      document.getElementById("winModal").classList.remove("show");
-      startCountdown();
-    };
-    document.getElementById("refreshBtn").onclick = loadBalance;
-    document.getElementById("leaveBtn").onclick = () => { if (tg) tg.close(); else startCountdown(); };
-    document.getElementById("modeBtn").onclick = () => {
-      forceWatchView = !forceWatchView;
-      document.getElementById("playerCardGrid").style.display = forceWatchView ? "none" : "grid";
-      document.getElementById("modeBtn").textContent = forceWatchView ? "SHOW CARD" : "CARD VIEW";
-    };
-    document.getElementById("autoToggle").onchange = (e) => {
-      clearInterval(drawTimer);
-      if (inPlay && !lockedWin && e.target.checked) drawTimer = setInterval(callNextNumber, 3000);
-    };
-
-    document.getElementById("depositForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const amount = Number(document.getElementById("amountInput").value);
-      
+          b.class
