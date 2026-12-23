@@ -128,12 +128,12 @@
     <div class="card-box">
       <h3>Telebirr Deposit</h3>
       <div class="notice">
-        ⚠️ በTelebirr ገንዘብ ለማስገባት<br />
+        በTelebirr ገንዘብ ለማስገባት<br />
         ወደ ስልክ ቁጥር: <strong>0928444431 (Samuel)</strong><br />
         በTelebirr ብር ከላኩ በኋላ የደረሰኝ ቁጥር (TX ID) ከታች ያስገቡ!
       </div>
       <form id="telebirrForm">
-        <input id="useridInput" type="text" placeholder="Telegram User ID" required />
+        <input id="userIdInput" type="text" placeholder="Telegram User ID" required />
         <input id="amountInput" type="number" min="10" placeholder="Amount (ETB)" required />
         <input id="txInput" type="text" placeholder="TX ID" required />
         <button id="submitDepositBtn" type="submit">Submit Deposit</button>
@@ -143,8 +143,8 @@
   </div>
 
   <script>
-    const SUPABASE_URL = "YOUR_SUPABASE_URL";
-    const SUPABASE_KEY = "YOUR_SUPABASE_KEY";
+    const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
+    const SUPABASE_KEY = "YOUR_SUPABASE_ANON_PUBLIC_KEY";
 
     const sbHeaders = {
       "apikey": SUPABASE_KEY,
@@ -162,7 +162,7 @@
     let autoTimer = null;
 
     function getUserId() {
-      const inputVal = document.getElementById("useridInput").value.trim();
+      const inputVal = document.getElementById("userIdInput").value.trim();
       if (inputVal) return inputVal;
       if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
         return String(tg.initDataUnsafe.user.id);
@@ -227,7 +227,7 @@
     }
 
     async function loadBalance() {
-      if (SUPABASE_URL.startsWith("YOUR_") || SUPABASE_KEY.startsWith("YOUR_")) return;
+      if (SUPABASE_URL.includes("YOUR_") || SUPABASE_KEY.startsWith("YOUR_")) return;
       const userId = getUserId();
       try {
         const res = await fetch(
@@ -273,6 +273,11 @@
         return;
       }
 
+      if (SUPABASE_KEY.startsWith("YOUR_")) {
+        showStatus("Please set your Supabase anon public key in index.html.", false);
+        return;
+      }
+
       submitBtn.disabled = true;
       submitBtn.textContent = "Submitting...";
 
@@ -296,8 +301,9 @@
         showStatus(`Deposit saved (status: pending). TX: ${txId}`, true);
         form.reset();
         if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
-          document.getElementById("useridInput").value = String(tg.initDataUnsafe.user.id);
+          document.getElementById("userIdInput").value = String(tg.initDataUnsafe.user.id);
         }
+        loadBalance();
       } catch (err) {
         showStatus(`Failed to save deposit: ${err.message}`, false);
       } finally {
@@ -307,7 +313,7 @@
     });
 
     if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
-      document.getElementById("useridInput").value = String(tg.initDataUnsafe.user.id);
+      document.getElementById("userIdInput").value = String(tg.initDataUnsafe.user.id);
     }
 
     generateCard();
