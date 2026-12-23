@@ -304,7 +304,7 @@
         <div class="wallet-box"><small>MAIN WALLET</small><strong id="mainWallet">0</strong></div>
         <div class="wallet-box"><small>PLAY WALLET</small><strong id="playWallet">0</strong></div>
         <div class="wallet-box"><small>STAKE</small><strong id="stakeVal">50</strong></div>
-        <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">37 s</strong></div>
+        <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">0 s</strong></div>
       </div>
 
       <div class="picker-wrap" style="margin-top:8px;">
@@ -422,6 +422,9 @@
     const SUPABASE_ANON_KEY = "";
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-deposit` : "";
     const COMMISSION_RATE = 0.15;
+    const START_COUNTDOWN = 37;
+    const GRACE_COUNTDOWN = 15;
+    const MIN_PLAYERS_TO_START = 2;
 
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -439,7 +442,7 @@
       marks: new Map(),
       called: [],
       current: null,
-      countdown: 37,
+      countdown: START_COUNTDOWN,
       autoOn: true,
       voiceOn: true,
       drawTimer: null,
@@ -452,6 +455,10 @@
       if (state.selectedCartel !== null) return state.selectedCartel;
       const firstLocked = state.lockedCartels.values().next().value;
       return firstLocked !== undefined ? firstLocked : null;
+    }
+
+    function canStartRound() {
+      return state.takenCartels.size >= MIN_PLAYERS_TO_START;
     }
 
     async function rpcCall(fnName, body) {
@@ -690,7 +697,7 @@
       document.getElementById("stakeVal").textContent = state.stake;
       document.getElementById("recentText").textContent = state.called.length
         ? state.called.slice(-3).reverse().map((n) => `${getLetter(n)}-${n}`).join(" · ")
-        : "READY";
+        : (canStartRound() ? "READY" : "WAITING FOR 2+ PLAYERS");
     }
 
     function speak(txt) {
@@ -809,7 +816,7 @@
       state.lockedCartels.clear();
       state.takenCartels.clear();
       state.bingoShown = false;
-      state.countdown = 37;
+      state.countdown = START_COUNTDOWN;
       document.getElementById("loadingLbl").classList.remove("hidden");
       document.getElementById("currentBall").classList.add("hidden");
       switchView("lobby");
@@ -856,6 +863,9 @@
         }
         state.lockedCartels.add(state.selectedCartel);
         state.takenCartels.add(state.selectedCartel);
+        if (state.takenCartels.size >= MIN_PLAYERS_TO_START && state.countdown < GRACE_COUNTDOWN) {
+          state.countdown = GRACE_COUNTDOWN;
+        }
         renderAll();
         syncWallet();
       } catch (e) {
@@ -914,8 +924,18 @@
     setInterval(() => {
       if (state.view !== "lobby") return;
       state.countdown -= 1;
-      if (state.countdown <= 0) { switchView("live"); startDraw(); }
-      else document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+      if (state.countdown <= 0) {
+        if (canStartRound()) {
+          switchView("live");
+          startDraw();
+        } else {
+          state.countdown = START_COUNTDOWN;
+          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+          renderStats();
+        }
+      } else {
+        document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+      }
     }, 1000);
 
     renderAll();
