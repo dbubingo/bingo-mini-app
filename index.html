@@ -89,6 +89,11 @@
       background: var(--orange);
       cursor: pointer;
     }
+    .pick-cell.selected {
+      background: #f59e0b;
+      color: #151029;
+      box-shadow: 0 0 0 2.5px #ffffff inset;
+    }
     .pick-cell.taken {
       background: #221b38;
       color: #7c729e;
@@ -606,12 +611,15 @@
         btn.className = "pick-cell";
         const isMine = state.lockedCartels.has(i);
         const isTakenByOther = state.takenCartels.has(i) && !isMine;
+        const isSelected = state.selectedCartel === i && !isMine && !isTakenByOther;
 
         btn.textContent = isTakenByOther ? `🔒${i}` : i;
         if (isMine) btn.classList.add("mine");
         else if (isTakenByOther) {
           btn.classList.add("taken");
           btn.disabled = true;
+        } else if (isSelected) {
+          btn.classList.add("selected");
         }
         btn.addEventListener("click", () => {
           if (isTakenByOther) return;
