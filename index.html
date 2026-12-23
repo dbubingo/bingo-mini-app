@@ -255,6 +255,7 @@
     <div id="cartelaGrid" class="cartela-grid"></div>
 
     <div class="draw-bar">
+      <div>Phase: <strong id="phaseText">LOBBY</strong></div>
       <div>Current: <strong id="currentCall">-</strong></div>
       <div>Called: <strong id="calledCount">0</strong></div>
       <div>Timer: <strong id="timerText">30s</strong></div>
@@ -307,7 +308,7 @@
     const DEPOSIT_ENDPOINT = ""; // Supabase Edge Function / RPC URL (POST)
     const SUPABASE_ANON_KEY = "";
     const MAX_CARTELAS_PER_PLAYER = 2;
-    const MIN_PLAYERS_TO_START = 3;
+    const MIN_PLAYERS_TO_START = 1;
     const COMMISSION_RATE = 0.15; // 15% የአንተ ድርሻ
     const DERASH_RATE = 1 - COMMISSION_RATE; // 85% ለአሸናፊው
 
@@ -323,7 +324,7 @@
       playersCount: 0,
       previewCartela: 1,
       myCartelas: new Map(), // cardNumber -> 5x5 boolean marks
-      takenCards: new Map(), // cardNumber -> userId
+      takenCards: new Map(), // cardNumber -> userId (sync with Supabase round_cards for multi-user)
       calledNumbers: [],
       currentNumber: null,
       countdown: 30,
@@ -351,6 +352,7 @@
       document.getElementById("betAmount").textContent = roundState.bet;
       document.getElementById("feeAmount").textContent = commission;
       document.getElementById("derashAmount").textContent = derash;
+      document.getElementById("phaseText").textContent = roundPhase.toUpperCase();
     }
 
     function getCartela200(cardNumber) {
@@ -446,6 +448,7 @@
       const searchVal = Number(document.getElementById("cartelaSearch")?.value || 0);
       gridEl.innerHTML = "";
       const atLimit = roundState.myCartelas.size >= MAX_CARTELAS_PER_PLAYER;
+      const lockedByPhase = roundPhase === "playing";
 
       for (let i = 1; i <= 200; i++) {
         if (searchVal >= 1 && searchVal <= 200 && i !== searchVal && !String(i).startsWith(String(searchVal))) {
@@ -463,7 +466,7 @@
         if (isMine) btn.classList.add("mine");
         else if (i === roundState.previewCartela) btn.classList.add("preview");
 
-        if (isTakenByOther || (atLimit && !isMine)) btn.disabled = true;
+        if (isTakenByOther || lockedByPhase || (atLimit && !isMine)) btn.disabled = true;
 
         btn.addEventListener("click", () => {
           roundState.previewCartela = i;
@@ -483,7 +486,7 @@
       head.className = "card-box-head";
       head.innerHTML = `<span>${isPreview ? "ቅድመ-እይታ" : "የተያዘ"} Cartela #${cardNumber}</span>`;
 
-      if (!isPreview) {
+      if (!isPreview && roundPhase === "lobby") {
         const releaseBtn = document.createElement("button");
         releaseBtn.type = "button";
         releaseBtn.className = "btn-danger";
@@ -579,7 +582,10 @@
       }
 
       roundPhase = "playing";
-      setGameMessage(`${roundState.playersCount} ተጫዋቾች ሞልተዋል — ጨዋታው ተጀምሯል!`, "ok");
+      syncPlayersAndStats();
+      renderCartelaGrid();
+      renderCardsWrap();
+      setGameMessage(`${roundState.playersCount} ተጫዋች በራውንዱ አለ — ጨዋታው ተጀምሯል!`, "ok");
 
       if (!roundState.autoTimer) {
         drawOne();
@@ -591,6 +597,10 @@
     document.getElementById("cartelaSearch").addEventListener("input", renderCartelaGrid);
 
     document.getElementById("lockCartelaBtn").addEventListener("click", () => {
+      if (roundPhase === "playing") {
+        setGameMessage("ጨዋታው ተጀምሯል — አዲስ ካርቴላ መያዝ አይቻልም።", "error");
+        return;
+      }
       const num = roundState.previewCartela;
       if (roundState.myCartelas.has(num)) {
         setGameMessage(`Cartela #${num} አስቀድመህ ይዘሃል።`, "error");
@@ -610,7 +620,7 @@
       syncPlayersAndStats();
       renderCartelaGrid();
       renderCardsWrap();
-      setGameMessage(`Cartela #${num} ተይዟል (${roundState.myCartelas.size}/${MAX_CARTELAS_PER_PLAYER})። በእጅህ ስምር።`, "ok");
+      setGameMessage(`Cartela #${num} ተይዟል (${roundState.myCartelas.size}/${MAX_CARTELAS_PER_PLAYER})። ሌሎች ተጫዋቾች 30s ውስጥ መቀላቀል ይችላሉ።`, "ok");
     });
 
     document.getElementById("voiceBtn").addEventListener("click", (e) => {
@@ -625,6 +635,8 @@
         e.target.textContent = "Auto Draw";
       } else {
         roundPhase = "playing";
+        syncPlayersAndStats();
+        renderCartelaGrid();
         drawOne();
         roundState.autoTimer = setInterval(drawOne, 3500);
         e.target.textContent = "Stop Auto Draw";
@@ -649,7 +661,7 @@
       syncPlayersAndStats();
       renderCartelaGrid();
       renderCardsWrap();
-      setGameMessage("አዲስ ራውንድ ተጀምሯል። ቢያንስ 3 ተጫዋች ሲሞላ በ30s ይጀምራል።", "ok");
+      setGameMessage("አዲስ ራውንድ ተጀምሯል። ቢያንስ 1 ተጫዋች ሲኖር በ30s ይጀምራል።", "ok");
     });
 
     document.getElementById("closeCongraBtn").addEventListener("click", () => {
