@@ -144,7 +144,7 @@
 
   <script>
     const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
-    const SUPABASE_KEY = "YOUR_SUPABASE_ANON_PUBLIC_KEY";
+    const SUPABASE_KEY = "sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
 
     const sbHeaders = {
       "apikey": SUPABASE_KEY,
@@ -227,7 +227,6 @@
     }
 
     async function loadBalance() {
-      if (SUPABASE_URL.includes("YOUR_") || SUPABASE_KEY.startsWith("YOUR_")) return;
       const userId = getUserId();
       try {
         const res = await fetch(
@@ -270,11 +269,6 @@
 
       if (!amount || amount <= 0 || !txId) {
         showStatus("Please enter a valid amount and transaction ID.", false);
-        return;
-      }
-
-      if (SUPABASE_KEY.startsWith("YOUR_")) {
-        showStatus("Please set your Supabase anon public key in index.html.", false);
         return;
       }
 
