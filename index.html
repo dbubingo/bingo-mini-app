@@ -34,6 +34,17 @@
     }
     .wallet-bar .label { font-size: 13px; color: #94a3b8; }
     .wallet-bar .amount { font-size: 18px; font-weight: 700; color: #22c55e; }
+    .timer-box {
+      background: #1e293b;
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 15px;
+      font-weight: 700;
+    }
     .draw-box {
       background: #1e293b;
       border: 1px solid #334155;
@@ -160,6 +171,7 @@
       <button id="refreshBtn" type="button" style="width:auto;margin:0;">Refresh / አድስ</button>
     </div>
 
+    <div class="timer-box" id="pickTimerBox">የመምረጫ ጊዜ፡ 35s</div>
     <div class="draw-box" id="lastDraw">Last Draw: -</div>
     <div class="win-banner" id="winBanner"></div>
 
@@ -171,7 +183,7 @@
     </div>
     <div class="row">
       <button id="autoDrawBtn" type="button">Auto Draw</button>
-      <button id="resetGameBtn" type="button" class="secondary">Reset Round</button>
+      <button id="resetGameBtn" type="button" class="secondary">Reset (35s)</button>
     </div>
 
     <div class="card-box">
@@ -219,8 +231,12 @@
       tg.expand();
     }
 
+    const PICK_SECONDS = 35;
     let voiceEnabled = true;
     let autoTimer = null;
+    let pickTimer = null;
+    let remainingPickSeconds = PICK_SECONDS;
+    let roundStarted = false;
     let gameWon = false;
     const drawnPool = [];
     const selectedNumbers = new Set();
@@ -249,6 +265,70 @@
       }
     }
 
+    function stopPickTimer() {
+      if (pickTimer) {
+        clearInterval(pickTimer);
+        pickTimer = null;
+      }
+    }
+
+    function startAutoDrawLoop() {
+      stopAutoDraw();
+      if (gameWon) return;
+      roundStarted = true;
+      drawNumber();
+      if (!gameWon) {
+        autoTimer = setInterval(drawNumber, 3000);
+        document.getElementById("autoDrawBtn").textContent = "Stop Auto Draw";
+      }
+    }
+
+    function fillRemainingAutoPicks() {
+      const pool = [];
+      for (let n = 1; n <= 60; n++) {
+        if (!selectedNumbers.has(n)) pool.push(n);
+      }
+      pool.sort(() => Math.random() - 0.5);
+      while (selectedNumbers.size < 24 && pool.length > 0) {
+        selectedNumbers.add(pool.pop());
+      }
+      updatePickerUI();
+    }
+
+    function lockCardAndStartGame(autoFilled) {
+      stopPickTimer();
+      if (selectedNumbers.size < 24) {
+        fillRemainingAutoPicks();
+      }
+      renderCardFromNumbers(Array.from(selectedNumbers), false);
+      const box = document.getElementById("pickerStatus");
+      box.textContent = autoFilled
+        ? "35 ሰከንድ አልቋል — የቀሩ ቁጥሮች በራስ-ሰር ተሞልተው ጨዋታው ተጀምሯል።"
+        : "ካርድህ ተዘጋጅቷል — ጨዋታው ተጀምሯል።";
+      box.className = "status-box ok";
+      document.getElementById("pickTimerBox").textContent = "ጨዋታው በራስ-ሰር ጀምሯል";
+      startAutoDrawLoop();
+    }
+
+    function startPickCountdown() {
+      stopPickTimer();
+      stopAutoDraw();
+      roundStarted = false;
+      remainingPickSeconds = PICK_SECONDS;
+      const timerBox = document.getElementById("pickTimerBox");
+      timerBox.textContent = `የመምረጫ ጊዜ፡ ${remainingPickSeconds}s`;
+
+      pickTimer = setInterval(() => {
+        remainingPickSeconds -= 1;
+        if (remainingPickSeconds > 0) {
+          timerBox.textContent = `የመምረጫ ጊዜ፡ ${remainingPickSeconds}s`;
+        } else {
+          timerBox.textContent = "ጊዜ አልቋል — ጨዋታው እየጀመረ ነው...";
+          lockCardAndStartGame(true);
+        }
+      }, 1000);
+    }
+
     function checkBingoWin() {
       const cells = Array.from(document.querySelectorAll("#bingoGrid .cell"));
       if (cells.length !== 25) return null;
@@ -256,21 +336,18 @@
       const isMarked = (r, c) => cells[r * 5 + c].classList.contains("marked");
       const wins = [];
 
-      // 1 መስመር: Rows
       for (let r = 0; r < 5; r++) {
         if ([0, 1, 2, 3, 4].every((c) => isMarked(r, c))) {
           wins.push(`ረድፍ ${r + 1}`);
         }
       }
 
-      // 1 መስመር: Columns
       for (let c = 0; c < 5; c++) {
         if ([0, 1, 2, 3, 4].every((r) => isMarked(r, c))) {
           wins.push(`ዓምድ ${c + 1}`);
         }
       }
 
-      // 1 መስመር: Diagonals
       if ([0, 1, 2, 3, 4].every((i) => isMarked(i, i))) {
         wins.push("ሰያፍ መስመር (↘)");
       }
@@ -278,7 +355,6 @@
         wins.push("ሰያፍ መስመር (↙)");
       }
 
-      // 4 ማዕዘኖች (Four Corners) - እንደ 1 መስመር እኩል አሸናፊነት
       if (isMarked(0, 0) && isMarked(0, 4) && isMarked(4, 0) && isMarked(4, 4)) {
         wins.push("4 ማዕዘኖች (4 Corners)");
       }
@@ -293,6 +369,7 @@
       if (winMsg) {
         gameWon = true;
         stopAutoDraw();
+        stopPickTimer();
         const banner = document.getElementById("winBanner");
         banner.textContent = winMsg;
         banner.classList.add("show");
@@ -309,7 +386,7 @@
       banner.classList.remove("show");
     }
 
-    function renderCardFromNumbers(nums24) {
+    function renderCardFromNumbers(nums24, restartTimer = true) {
       resetRoundUI();
       const grid = document.getElementById("bingoGrid");
       grid.innerHTML = "";
@@ -335,13 +412,18 @@
           grid.appendChild(cell);
         }
       }
+      if (restartTimer) startPickCountdown();
     }
 
     function generateRandomCard() {
       const pool = [];
       for (let n = 1; n <= 60; n++) pool.push(n);
       pool.sort(() => Math.random() - 0.5);
-      renderCardFromNumbers(pool.slice(0, 24));
+      const picked = pool.slice(0, 24);
+      selectedNumbers.clear();
+      picked.forEach((n) => selectedNumbers.add(n));
+      updatePickerUI();
+      renderCardFromNumbers(picked, true);
     }
 
     function autoMarkDrawnNumber(num) {
@@ -384,6 +466,9 @@
             selectedNumbers.add(n);
           }
           updatePickerUI();
+          if (selectedNumbers.size === 24 && !roundStarted) {
+            lockCardAndStartGame(false);
+          }
         };
         picker.appendChild(btn);
       }
@@ -433,16 +518,13 @@
       voiceEnabled = !voiceEnabled;
       e.target.textContent = `Voice: ${voiceEnabled ? "ON" : "OFF"}`;
     };
-    document.getElementById("autoDrawBtn").onclick = (e) => {
+    document.getElementById("autoDrawBtn").onclick = () => {
       if (autoTimer) {
         stopAutoDraw();
       } else {
+        stopPickTimer();
         if (gameWon) resetRoundUI();
-        drawNumber();
-        if (!gameWon) {
-          autoTimer = setInterval(drawNumber, 3000);
-          e.target.textContent = "Stop Auto Draw";
-        }
+        startAutoDrawLoop();
       }
     };
 
@@ -452,6 +534,7 @@
       document.querySelectorAll("#bingoGrid .cell").forEach((cell) => {
         if (!cell.dataset.free) cell.classList.remove("marked");
       });
+      startPickCountdown();
     };
 
     document.getElementById("autoPickBtn").onclick = () => {
@@ -461,12 +544,14 @@
       selectedNumbers.clear();
       pool.slice(0, 24).forEach((n) => selectedNumbers.add(n));
       updatePickerUI();
+      lockCardAndStartGame(false);
     };
 
     document.getElementById("clearPickBtn").onclick = () => {
       selectedNumbers.clear();
       updatePickerUI();
       document.getElementById("pickerStatus").className = "status-box";
+      startPickCountdown();
     };
 
     document.getElementById("applyCustomCardBtn").onclick = () => {
@@ -476,10 +561,7 @@
         box.className = "status-box err";
         return;
       }
-      stopAutoDraw();
-      renderCardFromNumbers(Array.from(selectedNumbers));
-      box.textContent = "የመረጥካቸው 24 ቁጥሮች ካርድ ተዘጋጅቷል!";
-      box.className = "status-box ok";
+      lockCardAndStartGame(false);
     };
 
     const form = document.getElementById("telebirrForm");
@@ -535,7 +617,7 @@
     }
 
     buildPickerGrid();
-    generateRandomCard();
+    renderCardFromNumbers(Array.from({ length: 24 }, (_, i) => i + 1), true);
     loadBalance();
   </script>
 </body>
