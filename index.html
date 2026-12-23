@@ -6,292 +6,84 @@
   <title>DIL BINGO</title>
   <style>
     :root {
-      --bg: #151029;
-      --panel: #251c45;
-      --panel-2: #34285f;
-      --card: #433675;
-      --border: #594894;
-      --text: #ffffff;
-      --muted: #b9b0d9;
-      --gold: #facc15;
-      --ok: #10b981;
-      --orange: #d95d1e;
-      --danger: #f06464;
-      --btn: #2563eb;
+      --bg: #151029; --panel: #251c45; --panel-2: #34285f; --card: #433675; --border: #594894;
+      --text: #ffffff; --muted: #b9b0d9; --gold: #facc15; --ok: #10b981; --orange: #d95d1e;
+      --danger: #f06464; --btn: #2563eb;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, #281d4d 0%, var(--bg) 70%);
-      color: var(--text);
+      margin: 0; padding: 0; min-height: 100%; font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #281d4d 0%, var(--bg) 70%); color: var(--text);
     }
-    .app {
-      max-width: 520px;
-      margin: 0 auto;
-      min-height: 100dvh;
-      padding: 10px 10px 78px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .app { max-width: 520px; margin: 0 auto; min-height: 100dvh; padding: 10px 10px 78px; display: flex; flex-direction: column; gap: 10px; }
     .topbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .top-btn {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
+    .top-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
     .wallets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-    .wallet-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px 4px;
-      text-align: center;
-    }
+    .wallet-box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 8px 4px; text-align: center; }
     .wallet-box small { display: block; font-size: 9px; color: var(--muted); font-weight: 800; }
     .wallet-box strong { font-size: 15px; font-weight: 900; }
     .timer-val { color: var(--gold); }
-
     .stats { display: grid; grid-template-columns: 1.35fr 0.9fr 0.65fr 0.95fr 0.7fr; gap: 6px; }
-    .stat {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 6px 3px;
-      text-align: center;
-      line-height: 1.25;
-    }
+    .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 6px 3px; text-align: center; line-height: 1.25; }
     .stat small { display: block; font-size: 9px; color: var(--muted); font-weight: 700; }
     .stat strong { font-size: 12px; font-weight: 900; }
-
-    .picker-wrap {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 10px;
-    }
-    .picker-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
-    .pick-cell {
-      border: 0;
-      border-radius: 9px;
-      padding: 10px 0;
-      font-size: 12px;
-      font-weight: 900;
-      color: #fff;
-      background: var(--orange);
-      cursor: pointer;
-    }
-    .pick-cell.selected {
-      background: #f59e0b;
-      color: #151029;
-      box-shadow: 0 0 0 2.5px #ffffff inset;
-    }
-    .pick-cell.taken {
-      background: #221b38;
-      color: #7c729e;
-      border: 1px solid #453770;
-      cursor: not-allowed;
-      opacity: 0.72;
-    }
-    .pick-cell.mine { background: var(--ok); box-shadow: 0 0 0 2px #fff inset; }
-
+    .picker-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 10px; }
+    .picker-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; max-height: 310px; overflow-y: auto; padding-right: 2px; }
+    .pick-cell { border: 0; border-radius: 8px; padding: 9px 0; font-size: 11px; font-weight: 900; color: #fff; background: var(--orange); cursor: pointer; }
+    .pick-cell.selected { background: var(--gold); color: #151029; box-shadow: 0 0 0 2px #fff inset; }
+    .pick-cell.mine { background: var(--ok); color: #fff; box-shadow: 0 0 0 2px #fff inset; }
+    .pick-cell.taken { background: #221b38; color: #7c729e; border: 1px solid #453770; cursor: not-allowed; opacity: 0.75; }
     .action-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .strip-btn {
-      border: 0;
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 12px;
-      font-weight: 900;
-      color: #fff;
-      cursor: pointer;
-    }
+    .strip-btn { border: 0; border-radius: 10px; padding: 10px; font-size: 12px; font-weight: 900; color: #fff; cursor: pointer; }
     .btn-lock { background: var(--ok); }
     .btn-dep { background: var(--btn); }
-
     .cartel-badge-wrap { display: flex; justify-content: center; margin-top: 10px; }
-    .cartel-pill {
-      background: var(--orange);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 900;
-      padding: 4px 14px;
-      border-radius: 999px;
-    }
-    .cartel-card {
-      width: 240px;
-      max-width: 100%;
-      margin: 6px auto 0;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 8px;
-    }
+    .cartel-pill { background: var(--orange); color: #fff; font-size: 11px; font-weight: 900; padding: 4px 14px; border-radius: 999px; }
+    .cartel-card { width: 240px; max-width: 100%; margin: 6px auto 0; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 8px; }
     .bingo-hdr { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 6px; }
     .bh { text-align: center; font-size: 12px; font-weight: 900; padding: 5px 0; border-radius: 8px; color: #fff; }
-    .b-b { background: #1d8cf8; }
-    .b-i { background: #5c7cfa; }
-    .b-n { background: #9333ea; }
-    .b-g { background: #10b981; }
-    .b-o { background: #f97316; }
+    .b-b { background: #1d8cf8; } .b-i { background: #5c7cfa; } .b-n { background: #9333ea; } .b-g { background: #10b981; } .b-o { background: #f97316; }
     .c-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-    .c-cell {
-      border: 0;
-      border-radius: 8px;
-      padding: 10px 0;
-      background: #f8fafc;
-      color: #18122e;
-      font-size: 13px;
-      font-weight: 900;
-      cursor: pointer;
-    }
+    .c-cell { border: 0; border-radius: 8px; padding: 10px 0; background: #f8fafc; color: #18122e; font-size: 13px; font-weight: 900; cursor: pointer; }
     .c-cell.free, .c-cell.marked { background: var(--ok); color: #fff; }
     .c-cell.hint { outline: 2.5px solid var(--gold); }
-    .c-cell.win-line {
-      background: var(--gold);
-      color: #151029;
-      box-shadow: 0 0 0 2px #10b981 inset;
-    }
-    .cartel-footer-lbl {
-      text-align: center;
-      font-size: 11px;
-      font-weight: 900;
-      color: #e2e8f0;
-      margin-top: 7px;
-    }
-
+    .c-cell.win-line { background: var(--gold); color: #151029; box-shadow: 0 0 0 2px #10b981 inset; }
+    .cartel-footer-lbl { text-align: center; font-size: 11px; font-weight: 900; color: #e2e8f0; margin-top: 7px; }
     .live-layout { display: grid; grid-template-columns: 1.04fr 0.96fr; gap: 8px; align-items: start; }
-    .master-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 7px;
-    }
+    .master-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 7px; }
     .master-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-    .m-cell {
-      background: var(--card);
-      border-radius: 7px;
-      padding: 7px 0;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 800;
-    }
+    .m-cell { background: var(--card); border-radius: 7px; padding: 7px 0; text-align: center; font-size: 12px; font-weight: 800; }
     .m-cell.called { background: var(--orange); color: #fff; }
     .m-cell.latest { background: var(--ok); color: #fff; box-shadow: 0 0 0 2px var(--gold) inset; }
-
     .right-col { display: flex; flex-direction: column; gap: 8px; }
-    .status-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
-      min-height: 54px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-    .voice-btn {
-      position: absolute;
-      right: 10px;
-      background: transparent;
-      border: 0;
-      color: #fff;
-      font-size: 18px;
-      cursor: pointer;
-    }
-    .loading-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      min-height: 116px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .ball {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: #fff;
-      color: #1c1438;
-      border: 5px solid var(--gold);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      font-weight: 900;
-    }
-    .auto-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 900;
-    }
+    .status-box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px; min-height: 54px; display: flex; align-items: center; justify-content: center; position: relative; }
+    .voice-btn { position: absolute; right: 10px; background: transparent; border: 0; color: #fff; font-size: 18px; cursor: pointer; }
+    .loading-box { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; min-height: 116px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; }
+    .ball { width: 72px; height: 72px; border-radius: 50%; background: #fff; color: #1c1438; border: 5px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; }
+    .auto-box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 900; }
     .switch { position: relative; width: 44px; height: 22px; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; inset: 0; background: #64748b; border-radius: 999px; cursor: pointer; }
-    .slider::before {
-      content: "";
-      position: absolute;
-      width: 16px; height: 16px; left: 3px; top: 3px;
-      background: #fff; border-radius: 50%; transition: 0.2s;
-    }
+    .slider::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
     .switch input:checked + .slider { background: var(--ok); }
     .switch input:checked + .slider::before { transform: translateX(22px); }
-
-    .bottom-bar {
-      position: fixed; left: 0; right: 0; bottom: 0;
-      background: #17112e; border-top: 1px solid var(--border);
-      padding: 8px 10px; z-index: 60;
-    }
+    .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; background: #17112e; border-top: 1px solid var(--border); padding: 8px 10px; z-index: 60; }
     .bottom-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .b-btn { border: 0; border-radius: 11px; padding: 12px 6px; font-size: 12px; font-weight: 900; color: #fff; cursor: pointer; }
     .b-leave { background: var(--danger); }
     .b-refresh { background: #3b3063; border: 1px solid var(--border); }
     .b-auto { background: var(--ok); }
-
     .hidden { display: none !important; }
-
-    .modal {
-      position: fixed; inset: 0; background: rgba(8, 6, 18, 0.9);
-      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999;
-    }
+    .modal { position: fixed; inset: 0; background: rgba(8, 6, 18, 0.9); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999; }
     .modal.show { display: flex; }
-    .modal-card {
-      width: 100%; max-width: 390px; background: #231a42;
-      border: 1.5px solid var(--gold); border-radius: 20px;
-      padding: 18px 14px; text-align: center;
-    }
+    .modal-card { width: 100%; max-width: 390px; background: #231a42; border: 1.5px solid var(--gold); border-radius: 20px; padding: 18px 14px; text-align: center; }
     .winners-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 12px; }
-    .winner-pill {
-      background: #352960; border: 1px solid #6b58b0; border-radius: 10px;
-      padding: 7px 4px; font-size: 11px; line-height: 1.3;
-    }
+    .winner-pill { background: #352960; border: 1px solid #6b58b0; border-radius: 10px; padding: 7px 4px; font-size: 11px; line-height: 1.3; }
     .winner-pill strong { display: block; font-size: 12px; }
     .winner-pill span { color: var(--gold); font-weight: 800; }
     .progress-track { width: 100%; height: 7px; background: #140f26; border-radius: 999px; overflow: hidden; margin-top: 6px; }
     .progress-fill { height: 100%; width: 100%; background: var(--orange); transition: width 1s linear; }
-
-    input {
-      width: 100%; padding: 9px 10px; border-radius: 8px;
-      border: 1px solid var(--border); background: #140f26; color: #fff;
-      font-size: 13px; margin-bottom: 8px;
-    }
+    input { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #140f26; color: #fff; font-size: 13px; margin-bottom: 8px; }
     .msg { padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 700; display: none; margin-bottom: 8px; }
     .msg.ok { display: block; background: #166534; }
     .msg.err { display: block; background: #991b1b; }
@@ -304,25 +96,20 @@
         <button type="button" class="top-btn" id="backToLiveBtn">← Live View</button>
         <button type="button" class="top-btn" id="lobbyRefreshBtn">↻ Refresh</button>
       </div>
-
       <div class="wallets" style="margin-top:8px;">
         <div class="wallet-box"><small>MAIN WALLET</small><strong id="mainWallet">0</strong></div>
         <div class="wallet-box"><small>PLAY WALLET</small><strong id="playWallet">0</strong></div>
         <div class="wallet-box"><small>STAKE</small><strong id="stakeVal">50</strong></div>
         <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">25 s</strong></div>
       </div>
-
       <div id="lobbyStatus" style="text-align:center;font-size:12px;font-weight:800;color:var(--gold);margin-top:6px;"></div>
-
       <div class="picker-wrap" style="margin-top:6px;">
         <div id="pickerGrid" class="picker-grid"></div>
         <div class="action-strip">
           <button type="button" class="strip-btn btn-lock" id="lockCardBtn">ያዝ</button>
           <button type="button" class="strip-btn btn-dep" id="openDepositBtn">Telebirr Deposit</button>
         </div>
-        <div class="cartel-badge-wrap">
-          <span class="cartel-pill" id="selectedPill">SELECT CARTEL</span>
-        </div>
+        <div class="cartel-badge-wrap"><span class="cartel-pill" id="selectedPill">SELECT CARTEL</span></div>
         <div class="cartel-card">
           <div class="bingo-hdr">
             <div class="bh b-b">B</div><div class="bh b-i">I</div><div class="bh b-n">N</div><div class="bh b-g">G</div><div class="bh b-o">O</div>
@@ -341,7 +128,6 @@
         <div class="stat"><small>Derash</small><strong id="derashVal">0</strong></div>
         <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
       </div>
-
       <div class="live-layout" style="margin-top:8px;">
         <div class="master-card">
           <div class="bingo-hdr">
@@ -349,26 +135,19 @@
           </div>
           <div id="masterGrid" class="master-grid"></div>
         </div>
-
         <div class="right-col">
           <div class="status-box">
             <span id="recentText" style="font-size:11px;font-weight:800;color:var(--muted);">READY</span>
             <button type="button" class="voice-btn" id="voiceBtn">🔊</button>
           </div>
-
           <div class="loading-box" id="ballStage">
             <div id="loadingLbl" style="font-size:12px;font-weight:800;color:var(--muted);">LOADING GAME...</div>
             <div class="ball hidden" id="currentBall">-</div>
           </div>
-
           <div class="auto-box">
             <span>AUTOMATIC</span>
-            <label class="switch">
-              <input type="checkbox" id="autoSwitch" checked />
-              <span class="slider"></span>
-            </label>
+            <label class="switch"><input type="checkbox" id="autoSwitch" checked /><span class="slider"></span></label>
           </div>
-
           <div class="cartel-card" style="width:100%;margin:0;">
             <div class="bingo-hdr">
               <div class="bh b-b">B</div><div class="bh b-i">I</div><div class="bh b-n">N</div><div class="bh b-g">G</div><div class="bh b-o">O</div>
@@ -392,9 +171,7 @@
   <div id="depositModal" class="modal">
     <div class="modal-card">
       <h3 style="margin:0 0 8px;color:var(--gold);">Telebirr Deposit</h3>
-      <div style="background:var(--btn);border-radius:10px;padding:8px;font-size:12px;margin-bottom:8px;">
-        ወደ 0928444431 (Samuel) ልከው TX ID ያስገቡ
-      </div>
+      <div style="background:var(--btn);border-radius:10px;padding:8px;font-size:12px;margin-bottom:8px;">ወደ 0928444431 (Samuel) ልከው TX ID ያስገቡ</div>
       <form id="depositForm">
         <input id="depTgId" value="6049285752" required />
         <input id="depAmount" type="number" value="50" required />
@@ -429,6 +206,7 @@
     const SUPABASE_ANON_KEY = "";
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-deposit` : "";
     const COMMISSION_RATE = 0.15;
+    const TOTAL_CARTELAS = 200;
     const START_COUNTDOWN = 25;
     const GRACE_COUNTDOWN = 15;
     const MIN_PLAYERS_TO_START = 2;
@@ -439,50 +217,21 @@
     const state = {
       roundId: "DBU101",
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
-      view: "lobby",
-      stake: 50,
-      mainWallet: 0,
-      playWallet: 0,
-      selectedCartel: null,
-      lockedCartels: new Set(),
-      takenCartels: new Set(),
-      marks: new Map(),
-      called: [],
-      current: null,
-      countdown: START_COUNTDOWN,
-      autoOn: true,
-      voiceOn: true,
-      drawTimer: null,
-      roundTimer: null,
-      bingoShown: false,
-      winningCells: new Set(),
-      locking: false
+      view: "lobby", stake: 50, mainWallet: 0, playWallet: 0, selectedCartel: null,
+      lockedCartels: new Set(), takenCartels: new Set(), marks: new Map(), called: [], current: null,
+      countdown: START_COUNTDOWN, autoOn: true, voiceOn: true, drawTimer: null, roundTimer: null,
+      bingoShown: false, winningCells: new Set(), locking: false
     };
 
-    function activeCartel() {
-      if (state.selectedCartel !== null) return state.selectedCartel;
-      const firstLocked = state.lockedCartels.values().next().value;
-      return firstLocked !== undefined ? firstLocked : null;
-    }
-
-    function canStartRound() {
-      return state.takenCartels.size >= MIN_PLAYERS_TO_START;
-    }
-
-    function setLobbyStatus(msg) {
-      const el = document.getElementById("lobbyStatus");
-      if (el) el.textContent = msg || "";
-    }
+    const activeCartel = () => state.selectedCartel !== null ? state.selectedCartel : (state.lockedCartels.values().next().value ?? null);
+    const canStartRound = () => state.takenCartels.size >= MIN_PLAYERS_TO_START;
+    const setLobbyStatus = (msg) => { const el = document.getElementById("lobbyStatus"); if (el) el.textContent = msg || ""; };
 
     async function rpcCall(fnName, body) {
       if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
         body: JSON.stringify(body),
       });
       const data = await res.json();
@@ -493,65 +242,37 @@
     async function syncWallet() {
       if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
       try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/wallets?telegram_id=eq.${encodeURIComponent(state.userId)}&select=main_balance,play_balance`,
-          {
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            },
-          }
-        );
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/wallets?telegram_id=eq.${encodeURIComponent(state.userId)}&select=main_balance,play_balance`, {
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+        });
         if (!res.ok) return;
         const rows = await res.json();
-        if (rows && rows[0]) {
-          state.mainWallet = Number(rows[0].main_balance || 0);
-          state.playWallet = Number(rows[0].play_balance || 0);
-          renderStats();
-        }
+        if (rows?.[0]) { state.mainWallet = Number(rows[0].main_balance || 0); state.playWallet = Number(rows[0].play_balance || 0); renderStats(); }
       } catch (_) {}
     }
 
     async function syncTakenCartelas() {
       if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
       try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/round_cartelas?round_id=eq.${encodeURIComponent(state.roundId)}&select=cartela_no,telegram_id`,
-          {
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            },
-          }
-        );
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/round_cartelas?round_id=eq.${encodeURIComponent(state.roundId)}&select=cartela_no,telegram_id`, {
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+        });
         if (!res.ok) return;
         const rows = await res.json();
-        state.takenCartels.clear();
-        state.lockedCartels.clear();
-        for (const r of rows) {
-          const no = Number(r.cartela_no);
-          state.takenCartels.add(no);
-          if (String(r.telegram_id) === String(state.userId)) state.lockedCartels.add(no);
-        }
+        state.takenCartels.clear(); state.lockedCartels.clear();
+        for (const r of rows) { const no = Number(r.cartela_no); state.takenCartels.add(no); if (String(r.telegram_id) === String(state.userId)) state.lockedCartels.add(no); }
         renderAll();
       } catch (_) {}
     }
 
-    function getLetter(n) {
-      if (n <= 15) return "B";
-      if (n <= 30) return "I";
-      if (n <= 45) return "N";
-      if (n <= 60) return "G";
-      return "O";
-    }
+    const getLetter = (n) => n <= 15 ? "B" : n <= 30 ? "I" : n <= 45 ? "N" : n <= 60 ? "G" : "O";
 
     function getCartelGrid(num) {
       const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
       const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
       let seed = (Number(num || 1) * 2654435761) >>> 0;
       for (let c = 0; c < 5; c++) {
-        const [min, max] = ranges[c];
-        const pool = [];
+        const [min, max] = ranges[c]; const pool = [];
         for (let n = min; n <= max; n++) pool.push(n);
         for (let r = 0; r < 5; r++) {
           if (r === 2 && c === 2) { grid[r][c] = "FREE"; continue; }
@@ -563,130 +284,69 @@
     }
 
     function getMarks(num) {
-      if (!state.marks.has(num)) {
-        const m = Array.from({ length: 5 }, () => Array(5).fill(false));
-        m[2][2] = true;
-        state.marks.set(num, m);
-      }
+      if (!state.marks.has(num)) { const m = Array.from({ length: 5 }, () => Array(5).fill(false)); m[2][2] = true; state.marks.set(num, m); }
       return state.marks.get(num);
     }
 
     function autoMarkCalled(num) {
       if (num === null) return;
-      const grid = getCartelGrid(num);
-      const marks = getMarks(num);
-      const calledSet = new Set(state.called);
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          if (r === 2 && c === 2) { marks[r][c] = true; continue; }
-          if (calledSet.has(grid[r][c])) marks[r][c] = true;
-        }
-      }
+      const grid = getCartelGrid(num); const marks = getMarks(num); const calledSet = new Set(state.called);
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) marks[r][c] = (r === 2 && c === 2) || marks[r][c] || calledSet.has(grid[r][c]);
     }
 
     function flattenMarks25(num) {
-      const m = getMarks(num);
-      const out = [];
+      const m = getMarks(num); const out = [];
       for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) out.push(r === 2 && c === 2 ? true : Boolean(m[r][c]));
       return out;
     }
 
     function findWinningLine(num) {
       if (num === null) return null;
-      const grid = getCartelGrid(num);
-      const marks = getMarks(num);
-      const calledSet = new Set(state.called);
+      const grid = getCartelGrid(num); const marks = getMarks(num); const calledSet = new Set(state.called);
       const ok = (r, c) => (r === 2 && c === 2) || (marks[r][c] && calledSet.has(grid[r][c]));
-
-      const lines = [];
-      for (let r = 0; r < 5; r++) lines.push([0,1,2,3,4].map((c) => [r, c]));
-      for (let c = 0; c < 5; c++) lines.push([0,1,2,3,4].map((r) => [r, c]));
-      lines.push([0,1,2,3,4].map((i) => [i, i]));
-      lines.push([0,1,2,3,4].map((i) => [i, 4 - i]));
-
-      for (const line of lines) {
-        if (line.every(([r, c]) => ok(r, c))) return line;
-      }
-      return null;
+      const lines = [
+        ...[0,1,2,3,4].map((r) => [0,1,2,3,4].map((c) => [r, c])),
+        ...[0,1,2,3,4].map((c) => [0,1,2,3,4].map((r) => [r, c])),
+        [0,1,2,3,4].map((i) => [i, i]), [0,1,2,3,4].map((i) => [i, 4 - i])
+      ];
+      return lines.find((line) => line.every(([r, c]) => ok(r, c))) || null;
     }
 
-    async function lockCartelByNumber(num, { silentBalanceAlert = false } = {}) {
+    async function lockCartelByNumber(num) {
       if (num === null || state.locking) return false;
-      if (state.takenCartels.has(num) && !state.lockedCartels.has(num)) {
-        setLobbyStatus("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
-        return false;
-      }
-      if (state.lockedCartels.has(num)) {
-        state.selectedCartel = num;
-        setLobbyStatus(`ካርቴላ #${num} ተይዟል።`);
-        renderAll();
-        return true;
-      }
+      if (state.takenCartels.has(num) && !state.lockedCartels.has(num)) { setLobbyStatus("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።"); return false; }
+      if (state.lockedCartels.has(num)) { state.selectedCartel = num; setLobbyStatus(`ካርቴላ #${num} ተይዟል።`); renderAll(); return true; }
       if (state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
-        if (!silentBalanceAlert) {
-          setLobbyStatus("ብር አልተመደበም! Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
-        } else {
-          setLobbyStatus(`ካርቴላ #${num} ተመርጧል — ለመቆለፍ ብር ያስፈልጋል`);
-        }
+        setLobbyStatus("ብር አልተመደበም! መጀመሪያ Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
         return false;
       }
-
       state.locking = true;
       try {
-        await rpcCall("lock_cartela", {
-          p_round_id: state.roundId,
-          p_cartela_no: num,
-          p_telegram_id: state.userId,
-        });
+        await rpcCall("lock_cartela", { p_round_id: state.roundId, p_cartela_no: num, p_telegram_id: state.userId, p_stake: state.stake });
         if (state.stake > 0) {
-          let rem = state.stake;
-          const fromPlay = Math.min(state.playWallet, rem);
-          state.playWallet -= fromPlay;
-          rem -= fromPlay;
-          state.mainWallet = Math.max(0, state.mainWallet - rem);
+          let rem = state.stake; const fromPlay = Math.min(state.playWallet, rem);
+          state.playWallet -= fromPlay; rem -= fromPlay; state.mainWallet = Math.max(0, state.mainWallet - rem);
         }
-        state.lockedCartels.add(num);
-        state.takenCartels.add(num);
-        state.selectedCartel = num;
-        if (state.takenCartels.size >= MIN_PLAYERS_TO_START && state.countdown < GRACE_COUNTDOWN) {
-          state.countdown = GRACE_COUNTDOWN;
-        }
-        setLobbyStatus(`ካርቴላ #${num} ተቆልፏል።`);
-        renderAll();
-        syncWallet();
-        return true;
-      } catch (e) {
-        setLobbyStatus(e.message);
-        return false;
-      } finally {
-        state.locking = false;
-      }
+        state.lockedCartels.add(num); state.takenCartels.add(num); state.selectedCartel = num;
+        if (state.takenCartels.size >= MIN_PLAYERS_TO_START && state.countdown < GRACE_COUNTDOWN) state.countdown = GRACE_COUNTDOWN;
+        setLobbyStatus(`ካርቴላ #${num} ተቆልፏል።`); renderAll(); syncWallet(); return true;
+      } catch (e) { setLobbyStatus(e.message); return false; } finally { state.locking = false; }
     }
 
     function renderPicker() {
-      const el = document.getElementById("pickerGrid");
-      el.innerHTML = "";
-      for (let i = 1; i <= 88; i++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "pick-cell";
+      const el = document.getElementById("pickerGrid"); el.innerHTML = "";
+      for (let i = 1; i <= TOTAL_CARTELAS; i++) {
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "pick-cell";
         const isMine = state.lockedCartels.has(i);
         const isTakenByOther = state.takenCartels.has(i) && !isMine;
         const isSelected = state.selectedCartel === i && !isMine && !isTakenByOther;
-
         btn.textContent = isTakenByOther ? `🔒${i}` : i;
         if (isMine) btn.classList.add("mine");
-        else if (isTakenByOther) {
-          btn.classList.add("taken");
-          btn.disabled = true;
-        } else if (isSelected) {
-          btn.classList.add("selected");
-        }
-        btn.addEventListener("click", async () => {
+        else if (isTakenByOther) { btn.classList.add("taken"); btn.disabled = true; }
+        else if (isSelected) btn.classList.add("selected");
+        btn.addEventListener("click", () => {
           if (isTakenByOther) return;
-          state.selectedCartel = i;
-          renderAll();
-          await lockCartelByNumber(i, { silentBalanceAlert: true });
+          state.selectedCartel = i; setLobbyStatus(`ካርቴላ #${i} ተመርጧል — ለመቆለፍ "ያዝ" ይጫኑ`); renderAll();
         });
         el.appendChild(btn);
       }
@@ -698,59 +358,30 @@
     }
 
     function renderCartelInto(containerId, num, interactive, highlightWin = false) {
-      const el = document.getElementById(containerId);
-      el.innerHTML = "";
+      const el = document.getElementById(containerId); el.innerHTML = "";
       if (num === null) {
-        for (let i = 0; i < 25; i++) {
-          const d = document.createElement("div");
-          d.className = "c-cell";
-          d.style.opacity = "0.25";
-          d.textContent = i === 12 ? "★" : "-";
-          el.appendChild(d);
-        }
+        for (let i = 0; i < 25; i++) { const d = document.createElement("div"); d.className = "c-cell"; d.style.opacity = "0.25"; d.textContent = i === 12 ? "★" : "-"; el.appendChild(d); }
         return;
       }
-      const grid = getCartelGrid(num);
-      const marks = getMarks(num);
-      const calledSet = new Set(state.called);
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          const val = grid[r][c];
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "c-cell";
-          const isFree = r === 2 && c === 2;
-          btn.textContent = isFree ? "★" : val;
-          if (highlightWin && state.winningCells.has(`${r},${c}`)) btn.classList.add("win-line");
-          else if (isFree) btn.classList.add("free");
-          else if (marks[r][c]) btn.classList.add("marked");
-          if (!isFree && calledSet.has(val)) btn.classList.add("hint");
-          if (interactive && !isFree) {
-            btn.addEventListener("click", () => {
-              marks[r][c] = !marks[r][c];
-              renderCartelInto("liveCartelGrid", num, true, true);
-              verifyAndClaimBingo();
-            });
-          }
-          el.appendChild(btn);
-        }
+      const grid = getCartelGrid(num); const marks = getMarks(num); const calledSet = new Set(state.called);
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        const val = grid[r][c]; const btn = document.createElement("button"); btn.type = "button"; btn.className = "c-cell";
+        const isFree = r === 2 && c === 2; btn.textContent = isFree ? "★" : val;
+        if (highlightWin && state.winningCells.has(`${r},${c}`)) btn.classList.add("win-line");
+        else if (isFree) btn.classList.add("free");
+        else if (marks[r][c]) btn.classList.add("marked");
+        if (!isFree && calledSet.has(val)) btn.classList.add("hint");
+        if (interactive && !isFree) btn.addEventListener("click", () => { marks[r][c] = !marks[r][c]; renderCartelInto("liveCartelGrid", num, true, true); verifyAndClaimBingo(); });
+        el.appendChild(btn);
       }
     }
 
     function renderMaster() {
-      const el = document.getElementById("masterGrid");
-      el.innerHTML = "";
-      const calledSet = new Set(state.called);
-      for (let r = 0; r < 15; r++) {
-        for (let c = 0; c < 5; c++) {
-          const n = c * 15 + r + 1;
-          const d = document.createElement("div");
-          d.className = "m-cell";
-          d.textContent = n;
-          if (n === state.current) d.classList.add("latest");
-          else if (calledSet.has(n)) d.classList.add("called");
-          el.appendChild(d);
-        }
+      const el = document.getElementById("masterGrid"); el.innerHTML = ""; const calledSet = new Set(state.called);
+      for (let r = 0; r < 15; r++) for (let c = 0; c < 5; c++) {
+        const n = c * 15 + r + 1; const d = document.createElement("div"); d.className = "m-cell"; d.textContent = n;
+        if (n === state.current) d.classList.add("latest"); else if (calledSet.has(n)) d.classList.add("called");
+        el.appendChild(d);
       }
     }
 
@@ -765,9 +396,7 @@
       document.getElementById("derashVal").textContent = derash;
       document.getElementById("calledCount").textContent = state.called.length;
       document.getElementById("stakeVal").textContent = state.stake;
-      document.getElementById("recentText").textContent = state.called.length
-        ? state.called.slice(-3).reverse().map((n) => `${getLetter(n)}-${n}`).join(" · ")
-        : (canStartRound() ? "READY" : "WAITING FOR 2+ PLAYERS");
+      document.getElementById("recentText").textContent = state.called.length ? state.called.slice(-3).reverse().map((n) => `${getLetter(n)}-${n}`).join(" · ") : (canStartRound() ? "READY" : "WAITING FOR 2+ PLAYERS");
     }
 
     function speak(txt) {
@@ -776,188 +405,75 @@
     }
 
     async function verifyAndClaimBingo() {
-      const cur = activeCartel();
-      if (state.bingoShown || cur === null) return;
-      const winLine = findWinningLine(cur);
-      if (!winLine) return;
-
-      state.bingoShown = true;
-      state.winningCells = new Set(winLine.map(([r, c]) => `${r},${c}`));
-      stopDraw();
-
+      const cur = activeCartel(); if (state.bingoShown || cur === null) return;
+      const winLine = findWinningLine(cur); if (!winLine) return;
+      state.bingoShown = true; state.winningCells = new Set(winLine.map(([r, c]) => `${r},${c}`)); stopDraw();
       const hasBackend = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
       const players = Math.max(1, state.takenCartels.size);
       const fallbackDerash = Number((players * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
       let winners = [{ name: `Player ${state.userId}`, id: `#${cur} (${hasBackend ? 0 : fallbackDerash} ETB)` }];
-
       if (hasBackend) {
         try {
-          const res = await rpcCall("claim_bingo", {
-            p_round_id: state.roundId,
-            p_telegram_id: state.userId,
-            p_cartela_no: cur,
-            p_marked: flattenMarks25(cur),
-          });
-          if (Array.isArray(res?.winners) && res.winners.length) {
-            winners = res.winners.map((w) => ({
-              name: `TG ${w.telegram_id}`,
-              id: `#${w.cartela_no} (${res.share_per_winner ?? 0} ETB)`
-            }));
-          }
+          const res = await rpcCall("claim_bingo", { p_round_id: state.roundId, p_telegram_id: state.userId, p_cartela_no: cur, p_marked: flattenMarks25(cur) });
+          if (Array.isArray(res?.winners) && res.winners.length) winners = res.winners.map((w) => ({ name: `TG ${w.telegram_id}`, id: `#${w.cartela_no} (${res.share_per_winner ?? 0} ETB)` }));
           await syncWallet();
-        } catch (_) {
-          winners = [{ name: `Player ${state.userId}`, id: `#${cur} (NOT PAID)` }];
-        }
+        } catch (_) { winners = [{ name: `Player ${state.userId}`, id: `#${cur} (NOT PAID)` }]; }
       }
-
       renderCartelInto("liveCartelGrid", cur, true, true);
       document.getElementById("winnersTitle").textContent = `🏆 ${winners.length} PLAYER${winners.length > 1 ? "S" : ""} WON!`;
-      document.getElementById("winnersRow").innerHTML = winners.map((w) =>
-        `<div class="winner-pill"><strong>${w.name}</strong><span>${w.id}</span></div>`
-      ).join("");
+      document.getElementById("winnersRow").innerHTML = winners.map((w) => `<div class="winner-pill"><strong>${w.name}</strong><span>${w.id}</span></div>`).join("");
       document.getElementById("winCartelLabel").textContent = `WINNING CARTEL #${cur}`;
       renderCartelInto("winCartelGrid", cur, false, true);
-      document.getElementById("bingoModal").classList.add("show");
-      speak(`Congra! Bingo! Cartela ${cur}`);
-
-      let left = 5;
-      const lbl = document.getElementById("nextRoundLbl");
-      const bar = document.getElementById("progressFill");
-      lbl.textContent = `STARTING IN ${left}S`;
-      bar.style.width = "100%";
-      clearInterval(state.roundTimer);
+      document.getElementById("bingoModal").classList.add("show"); speak(`Congra! Bingo! Cartela ${cur}`);
+      let left = 5; const lbl = document.getElementById("nextRoundLbl"); const bar = document.getElementById("progressFill");
+      lbl.textContent = `STARTING IN ${left}S`; bar.style.width = "100%"; clearInterval(state.roundTimer);
       state.roundTimer = setInterval(() => {
-        left -= 1;
-        lbl.textContent = `STARTING IN ${Math.max(0, left)}S`;
-        bar.style.width = `${Math.max(0, left) * 20}%`;
-        if (left <= 0) {
-          clearInterval(state.roundTimer);
-          document.getElementById("bingoModal").classList.remove("show");
-          resetToLobby();
-        }
+        left -= 1; lbl.textContent = `STARTING IN ${Math.max(0, left)}S`; bar.style.width = `${Math.max(0, left) * 20}%`;
+        if (left <= 0) { clearInterval(state.roundTimer); document.getElementById("bingoModal").classList.remove("show"); resetToLobby(); }
       }, 1000);
     }
 
     function drawBall() {
       if (state.called.length >= 75 || state.bingoShown) return;
-      let n;
-      do { n = Math.floor(Math.random() * 75) + 1; } while (state.called.includes(n));
-      state.called.push(n);
-      state.current = n;
-      const label = `${getLetter(n)}-${n}`;
+      let n; do { n = Math.floor(Math.random() * 75) + 1; } while (state.called.includes(n));
+      state.called.push(n); state.current = n; const label = `${getLetter(n)}-${n}`;
       document.getElementById("loadingLbl").classList.add("hidden");
-      const ball = document.getElementById("currentBall");
-      ball.classList.remove("hidden");
-      ball.textContent = label;
-      speak(label);
-      renderMaster();
-      const cur = activeCartel();
-      autoMarkCalled(cur);
-      renderStats();
-      renderCartelInto("liveCartelGrid", cur, true, true);
-      verifyAndClaimBingo();
+      const ball = document.getElementById("currentBall"); ball.classList.remove("hidden"); ball.textContent = label;
+      speak(label); renderMaster(); const cur = activeCartel(); autoMarkCalled(cur); renderStats(); renderCartelInto("liveCartelGrid", cur, true, true); verifyAndClaimBingo();
     }
 
-    function startDraw() {
-      stopDraw();
-      if (!state.autoOn || state.bingoShown) return;
-      drawBall();
-      state.drawTimer = setInterval(drawBall, 2800);
-    }
-
-    function stopDraw() {
-      if (state.drawTimer) { clearInterval(state.drawTimer); state.drawTimer = null; }
-    }
-
-    function switchView(v) {
-      state.view = v;
-      document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
-      document.getElementById("liveView").classList.toggle("hidden", v !== "live");
-      document.getElementById("bottomActionBtn").textContent = v === "lobby" ? "START LIVE" : "LOBBY";
-    }
+    function startDraw() { stopDraw(); if (!state.autoOn || state.bingoShown) return; drawBall(); state.drawTimer = setInterval(drawBall, 2800); }
+    function stopDraw() { if (state.drawTimer) { clearInterval(state.drawTimer); state.drawTimer = null; } }
+    function switchView(v) { state.view = v; document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby"); document.getElementById("liveView").classList.toggle("hidden", v !== "live"); document.getElementById("bottomActionBtn").textContent = v === "lobby" ? "START LIVE" : "LOBBY"; }
 
     function resetToLobby() {
-      stopDraw();
-      state.called = [];
-      state.current = null;
-      state.marks.clear();
-      state.winningCells.clear();
-      state.selectedCartel = null;
-      state.lockedCartels.clear();
-      state.takenCartels.clear();
-      state.bingoShown = false;
-      state.countdown = START_COUNTDOWN;
-      setLobbyStatus("");
-      document.getElementById("loadingLbl").classList.remove("hidden");
-      document.getElementById("currentBall").classList.add("hidden");
-      switchView("lobby");
-      renderAll();
-      syncTakenCartelas();
-      syncWallet();
+      stopDraw(); state.called = []; state.current = null; state.marks.clear(); state.winningCells.clear();
+      state.selectedCartel = null; state.lockedCartels.clear(); state.takenCartels.clear(); state.bingoShown = false;
+      state.countdown = START_COUNTDOWN; setLobbyStatus("");
+      document.getElementById("loadingLbl").classList.remove("hidden"); document.getElementById("currentBall").classList.add("hidden");
+      switchView("lobby"); renderAll(); syncTakenCartelas(); syncWallet();
     }
 
-    function renderAll() {
-      renderPicker();
-      const cur = activeCartel();
-      autoMarkCalled(cur);
-      renderStats();
-      renderMaster();
-      renderCartelInto("lobbyCartelGrid", cur, false, false);
-      renderCartelInto("liveCartelGrid", cur, true, true);
-    }
+    function renderAll() { renderPicker(); const cur = activeCartel(); autoMarkCalled(cur); renderStats(); renderMaster(); renderCartelInto("lobbyCartelGrid", cur, false, false); renderCartelInto("liveCartelGrid", cur, true, true); }
 
-    document.getElementById("lockCardBtn").addEventListener("click", async () => {
-      if (state.selectedCartel === null) {
-        setLobbyStatus("መጀመሪያ ካርቴላ ምረጥ።");
-        return;
-      }
-      await lockCartelByNumber(state.selectedCartel, { silentBalanceAlert: false });
-    });
-
+    document.getElementById("lockCardBtn").addEventListener("click", async () => { if (state.selectedCartel === null) { setLobbyStatus("መጀመሪያ ካርቴላ ምረጥ።"); return; } await lockCartelByNumber(state.selectedCartel); });
     document.getElementById("openDepositBtn").addEventListener("click", () => document.getElementById("depositModal").classList.add("show"));
     document.getElementById("closeDepBtn").addEventListener("click", () => document.getElementById("depositModal").classList.remove("show"));
 
     document.getElementById("depositForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById("depMsg");
-      if (!DEPOSIT_ENDPOINT) {
-        msg.className = "msg err";
-        msg.textContent = "SUPABASE_URL ያስፈልጋል (Edge Function submit-deposit).";
-        return;
-      }
+      e.preventDefault(); const msg = document.getElementById("depMsg");
+      if (!DEPOSIT_ENDPOINT) { msg.className = "msg err"; msg.textContent = "SUPABASE_URL ያስፈልጋል (Edge Function submit-deposit)."; return; }
       try {
-        const res = await fetch(DEPOSIT_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            telegram_id: document.getElementById("depTgId").value.trim(),
-            amount: Number(document.getElementById("depAmount").value),
-            tx_id: document.getElementById("depTxId").value.trim(),
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-        msg.className = "msg ok";
-        msg.textContent = "Deposit submitted (pending approval).";
-      } catch (err) {
-        msg.className = "msg err";
-        msg.textContent = err.message;
-      }
+        const res = await fetch(DEPOSIT_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ telegram_id: document.getElementById("depTgId").value.trim(), amount: Number(document.getElementById("depAmount").value), tx_id: document.getElementById("depTxId").value.trim() }) });
+        const data = await res.json(); if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        msg.className = "msg ok"; msg.textContent = "Deposit submitted (pending approval).";
+      } catch (err) { msg.className = "msg err"; msg.textContent = err.message; }
     });
 
     document.getElementById("backToLiveBtn").addEventListener("click", () => { switchView("live"); startDraw(); });
-    document.getElementById("bottomActionBtn").addEventListener("click", () => {
-      if (state.view === "lobby") { switchView("live"); startDraw(); }
-      else { stopDraw(); switchView("lobby"); }
-    });
-    document.getElementById("autoSwitch").addEventListener("change", (e) => {
-      state.autoOn = e.target.checked;
-      if (state.autoOn) startDraw(); else stopDraw();
-    });
-    document.getElementById("voiceBtn").addEventListener("click", (e) => {
-      state.voiceOn = !state.voiceOn;
-      e.target.textContent = state.voiceOn ? "🔊" : "🔇";
-    });
+    document.getElementById("bottomActionBtn").addEventListener("click", () => { if (state.view === "lobby") { switchView("live"); startDraw(); } else { stopDraw(); switchView("lobby"); } });
+    document.getElementById("autoSwitch").addEventListener("change", (e) => { state.autoOn = e.target.checked; if (state.autoOn) startDraw(); else stopDraw(); });
+    document.getElementById("voiceBtn").addEventListener("click", (e) => { state.voiceOn = !state.voiceOn; e.target.textContent = state.voiceOn ? "🔊" : "🔇"; });
     document.getElementById("leaveBtn").addEventListener("click", () => { if (tg) tg.close(); else resetToLobby(); });
     document.getElementById("refreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); });
     document.getElementById("lobbyRefreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); });
@@ -966,26 +482,12 @@
       if (state.view !== "lobby") return;
       state.countdown -= 1;
       if (state.countdown <= 0) {
-        if (canStartRound()) {
-          setLobbyStatus("");
-          switchView("live");
-          startDraw();
-        } else {
-          state.countdown = START_COUNTDOWN;
-          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-          setLobbyStatus(
-            `ቢያንስ 2 የተቆለፉ ካርቴላዎች ያስፈልጋሉ (አሁን: ${state.takenCartels.size}/2) — ባላንስ 0 ከሆነ stake 0 አድርገህ ፈትን`
-          );
-          renderStats();
-        }
-      } else {
-        document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-      }
+        if (canStartRound()) { setLobbyStatus(""); switchView("live"); startDraw(); }
+        else { state.countdown = START_COUNTDOWN; document.getElementById("lobbyTimer").textContent = `${state.countdown} s`; setLobbyStatus(`ቢያንስ 2 ካርቴላ ያስፈልጋል (አሁን: ${state.takenCartels.size}/2)`); renderStats(); }
+      } else { document.getElementById("lobbyTimer").textContent = `${state.countdown} s`; }
     }, 1000);
 
-    renderAll();
-    syncTakenCartelas();
-    syncWallet();
+    renderAll(); syncTakenCartelas(); syncWallet();
   </script>
 </body>
 </html>
