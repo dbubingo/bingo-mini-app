@@ -23,20 +23,18 @@
     html, body {
       margin: 0;
       padding: 0;
-      height: 100%;
+      min-height: 100%;
       width: 100%;
-      overflow: hidden;
       font-family: system-ui, -apple-system, sans-serif;
       background: linear-gradient(180deg, #211942 0%, var(--bg) 100%);
       color: var(--text);
     }
 
-    /* Full screen flex layout matching the screenshot */
     .app {
       display: flex;
       flex-direction: column;
-      height: 100dvh;
-      padding: 8px;
+      min-height: 100dvh;
+      padding: 8px 8px 72px;
       gap: 8px;
     }
 
@@ -45,7 +43,6 @@
       display: grid;
       grid-template-columns: 1.3fr 0.95fr 0.7fr 0.95fr 0.7fr;
       gap: 6px;
-      flex-shrink: 0;
     }
     .stat {
       background: rgba(56, 44, 100, 0.85);
@@ -61,10 +58,9 @@
     /* Center 2-column area */
     .main-grid {
       display: grid;
-      grid-template-columns: 1.02fr 0.98fr;
+      grid-template-columns: 1.05fr 0.95fr;
       gap: 8px;
-      flex: 1;
-      min-height: 0;
+      align-items: stretch;
     }
 
     /* Left: 1-75 Master Board */
@@ -75,20 +71,18 @@
       padding: 6px;
       display: flex;
       flex-direction: column;
-      min-height: 0;
     }
     .bingo-cols {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 4px;
       margin-bottom: 5px;
-      flex-shrink: 0;
     }
     .col-hdr {
       text-align: center;
       font-weight: 900;
-      font-size: 13px;
-      padding: 6px 0;
+      font-size: 12px;
+      padding: 5px 0;
       border-radius: 7px;
       color: #fff;
     }
@@ -101,37 +95,28 @@
     .master-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      grid-template-rows: repeat(15, minmax(0, 1fr));
       gap: 3px;
       flex: 1;
-      min-height: 0;
     }
     .m-cell {
       background: var(--card);
       color: #f1f5f9;
       border-radius: 6px;
+      padding: 6px 0;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 11px;
       font-weight: 800;
     }
-    .m-cell.called {
-      background: var(--warn);
-      color: #fff;
-    }
-    .m-cell.latest {
-      background: var(--ok);
-      color: #fff;
-      box-shadow: 0 0 0 1.5px var(--gold) inset;
-    }
+    .m-cell.called { background: var(--warn); color: #fff; }
+    .m-cell.latest { background: var(--ok); color: #fff; box-shadow: 0 0 0 1.5px var(--gold) inset; }
 
-    /* Right Panel */
+    /* Right Panel: Recent, Ball, Automatic, Watching */
     .side-panel {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      min-height: 0;
     }
     .recent-bar {
       background: rgba(56, 44, 100, 0.85);
@@ -141,7 +126,6 @@
       display: flex;
       align-items: center;
       gap: 5px;
-      flex-shrink: 0;
       min-height: 44px;
     }
     .recent-chips {
@@ -183,15 +167,14 @@
       background: rgba(56, 44, 100, 0.85);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px 6px;
+      padding: 14px 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
     }
     .ball {
-      width: 72px;
-      height: 72px;
+      width: 74px;
+      height: 74px;
       border-radius: 50%;
       background: #f8fafc;
       color: #1e293b;
@@ -215,7 +198,6 @@
       font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.5px;
-      flex-shrink: 0;
     }
     .switch {
       position: relative;
@@ -246,74 +228,101 @@
     .switch input:checked + .slider { background: var(--ok); }
     .switch input:checked + .slider::before { transform: translateX(22px); }
 
-    /* Right bottom big area: WATCHING ONLY or Player's Cartela */
-    .stage-box {
+    .watch-box {
       background: rgba(43, 34, 80, 0.85);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px 8px;
+      padding: 16px 10px;
       flex: 1;
-      min-height: 0;
-      overflow-y: auto;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
+      gap: 6px;
     }
     .watch-title {
       font-size: 18px;
       font-weight: 900;
       line-height: 1.25;
       color: #f1f5f9;
-      margin-bottom: 8px;
     }
     .watch-sub {
       font-size: 12px;
-      line-height: 1.6;
+      line-height: 1.55;
       color: #cbd5e1;
       font-weight: 600;
     }
-    .stage-cards {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      justify-content: flex-start;
-    }
-    .mini-card {
-      background: #1a1433;
+
+    /* Separate Cartela Column / Section below (2-column side-by-side) */
+    .cartela-section {
+      background: rgba(43, 34, 80, 0.9);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 5px;
-      width: 100%;
+      border-radius: 14px;
+      padding: 8px;
     }
-    .mini-card-head {
+    .cartela-section-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 10px;
-      font-weight: 800;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 900;
       color: var(--gold);
+    }
+    .cartelas-col-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-items: start;
+    }
+    .cartela-card {
+      background: #1a1433;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px;
+      min-width: 0;
+    }
+    .cartela-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 5px;
+    }
+    .mini-bingo-cols {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
       margin-bottom: 4px;
+    }
+    .mini-col-hdr {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 0;
+      border-radius: 5px;
+      color: #fff;
     }
     .mini-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 2px;
+      gap: 3px;
     }
     .cell {
       border: 0;
-      border-radius: 4px;
-      padding: 5px 0;
+      border-radius: 6px;
+      padding: 8px 0;
       background: var(--card);
       color: #fff;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
     }
     .cell.called-hint {
-      outline: 1.5px solid var(--gold);
+      outline: 2px solid var(--gold);
       color: #fef08a;
       background: #5b3a82;
     }
@@ -321,13 +330,30 @@
       background: var(--ok);
       color: #fff;
     }
+    .release-btn {
+      border: 0;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 900;
+      background: var(--danger);
+      color: #fff;
+      cursor: pointer;
+    }
 
     /* Bottom 3 Buttons */
     .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #1b1433;
+      border-top: 1px solid var(--border);
+      padding: 8px;
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 8px;
-      flex-shrink: 0;
+      z-index: 50;
     }
     .bottom-bar button {
       border: 0;
@@ -345,7 +371,7 @@
     .btn-status.active { background: var(--ok); color: #fff; }
     .btn-status.lobby { background: var(--btn); color: #fff; }
 
-    /* Modal (Cartela Picker / Deposit / Congra) */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -443,7 +469,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Top Stats Bar -->
     <div class="stats">
       <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
       <div class="stat"><small>Players</small><strong id="playersCount">0</strong></div>
@@ -452,9 +477,7 @@
       <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
     </div>
 
-    <!-- Main 2-Column Area -->
     <div class="main-grid">
-      <!-- Left: 1-75 Master Board -->
       <section class="master-panel">
         <div class="bingo-cols">
           <div class="col-hdr c-b">B</div>
@@ -466,7 +489,6 @@
         <div id="masterGrid" class="master-grid"></div>
       </section>
 
-      <!-- Right: Recent, Ball, Automatic, Watching Only / Active Cartela -->
       <aside class="side-panel">
         <div class="recent-bar">
           <div id="recentChips" class="recent-chips"></div>
@@ -485,16 +507,25 @@
           </label>
         </div>
 
-        <div class="stage-box" id="stageBox">
+        <div class="watch-box" id="watchBox">
           <div class="watch-title">WATCHING<br />ONLY</div>
           <div class="watch-sub">
-            የዚህ ዙር ጨዋታ ተጀምሯል። አዲስ ዙር እስኪጀምር እዚህ ይጠብቁ።
+            የመጠበቂያ ጊዜ: <strong id="timerText">30s</strong><br />
+            ካርቴላ ለመምረጥ ከታች ይጫኑ።
           </div>
         </div>
       </aside>
     </div>
 
-    <!-- Bottom 3 Buttons -->
+    <!-- Separate Cartelas Column/Section -->
+    <section class="cartela-section">
+      <div class="cartela-section-head">
+        <span>CARTELAS (Columns)</span>
+        <span id="cartelaCountBadge">0/2</span>
+      </div>
+      <div id="cartelasColGrid" class="cartelas-col-grid"></div>
+    </section>
+
     <div class="bottom-bar">
       <button type="button" class="btn-leave" id="leaveBtn">LEAVE</button>
       <button type="button" class="btn-refresh" id="refreshBtn">REFRESH</button>
@@ -502,7 +533,7 @@
     </div>
   </div>
 
-  <!-- Cartela Picker & Deposit Modal -->
+  <!-- Cartela Picker Modal -->
   <div id="pickerModal" class="modal-backdrop">
     <div class="modal-card">
       <h3>Cartela ምረጥ (1–200) | Timer: <span id="modalTimer">30s</span></h3>
@@ -564,7 +595,7 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    let roundPhase = "lobby"; // "lobby" | "playing"
+    let roundPhase = "lobby";
     const state = {
       roundId: "DBU101",
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
@@ -604,6 +635,7 @@
       document.getElementById("betAmount").textContent = state.bet;
       document.getElementById("derashAmount").textContent = derash;
       document.getElementById("calledCount").textContent = state.calledNumbers.length;
+      document.getElementById("cartelaCountBadge").textContent = `${state.myCartelas.size}/${MAX_CARTELAS_PER_PLAYER}`;
     }
 
     function renderMasterGrid() {
@@ -656,40 +688,69 @@
       return m;
     }
 
-    function renderStageBox() {
-      const box = document.getElementById("stageBox");
+    function renderWatchBox() {
+      const box = document.getElementById("watchBox");
       const actionBtn = document.getElementById("actionBtn");
-
-      if (state.myCartelas.size === 0) {
-        box.style.justifyContent = "center";
-        if (roundPhase === "playing") {
-          box.innerHTML = `
-            <div class="watch-title">WATCHING<br />ONLY</div>
-            <div class="watch-sub">የዚህ ዙር ጨዋታ ተጀምሯል። አዲስ ዙር እስኪጀምር እዚህ ይጠብቁ።</div>
-          `;
-          actionBtn.className = "btn-status";
-          actionBtn.textContent = "WATCHING";
-        } else {
-          box.innerHTML = `
-            <div class="watch-title">WATCHING<br />ONLY</div>
-            <div class="watch-sub">የመጠበቂያ ጊዜ: <strong>${state.countdown}s</strong><br />ካርቴላ ለመምረጥ ከታች ይጫኑ።</div>
-          `;
-          actionBtn.className = "btn-status lobby";
-          actionBtn.textContent = "PICK CARD";
-        }
-        return;
+      if (roundPhase === "playing" && state.myCartelas.size === 0) {
+        box.innerHTML = `
+          <div class="watch-title">WATCHING<br />ONLY</div>
+          <div class="watch-sub">የዚህ ዙር ጨዋታ ተጀምሯል። አዲስ ዙር እስኪጀምር እዚህ ይጠብቁ።</div>
+        `;
+        actionBtn.className = "btn-status";
+        actionBtn.textContent = "WATCHING";
+      } else {
+        box.innerHTML = `
+          <div class="watch-title">${roundPhase === "playing" ? "LIVE" : "LOBBY"}</div>
+          <div class="watch-sub">Timer: <strong>${state.countdown}s</strong><br />Cartelas: <strong>${state.myCartelas.size}/${MAX_CARTELAS_PER_PLAYER}</strong></div>
+        `;
+        actionBtn.className = roundPhase === "playing" ? "btn-status active" : "btn-status lobby";
+        actionBtn.textContent = roundPhase === "playing" ? "BINGO!" : "PICK CARD";
       }
+    }
 
-      // Show player's own cartela(s) right inside the right-side box
-      box.style.justifyContent = "flex-start";
+    function renderCartelasColGrid() {
+      const wrap = document.getElementById("cartelasColGrid");
+      wrap.innerHTML = "";
+      const entries = state.myCartelas.size === 0 ? [[state.previewCartela, null]] : Array.from(state.myCartelas.entries());
+      wrap.style.gridTemplateColumns = entries.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr";
       const calledSet = new Set(state.calledNumbers);
-      const wrap = document.createElement("div");
-      wrap.className = "stage-cards";
 
-      state.myCartelas.forEach((marks, cardNumber) => {
+      entries.forEach(([cardNumber, marks]) => {
+        const isPreview = marks === null;
         const card = document.createElement("div");
-        card.className = "mini-card";
-        card.innerHTML = `<div class="mini-card-head"><span>Cartela #${cardNumber}</span><span>${roundPhase === "lobby" ? state.countdown + "s" : "LIVE"}</span></div>`;
+        card.className = "cartela-card";
+
+        const top = document.createElement("div");
+        top.className = "cartela-card-top";
+        top.innerHTML = `<span>${isPreview ? "Preview" : "Locked"} #${cardNumber}</span>`;
+        if (!isPreview && roundPhase === "lobby") {
+          const rel = document.createElement("button");
+          rel.type = "button";
+          rel.className = "release-btn";
+          rel.textContent = "ልቀቅ";
+          rel.addEventListener("click", () => {
+            state.myCartelas.delete(cardNumber);
+            state.takenCards.delete(cardNumber);
+            syncStats();
+            renderCartelaGrid();
+            renderCartelasColGrid();
+            renderWatchBox();
+          });
+          top.appendChild(rel);
+        }
+        card.appendChild(top);
+
+        const cols = document.createElement("div");
+        cols.className = "mini-bingo-cols";
+        cols.innerHTML = `
+          <div class="mini-col-hdr c-b">B</div>
+          <div class="mini-col-hdr c-i">I</div>
+          <div class="mini-col-hdr c-n">N</div>
+          <div class="mini-col-hdr c-g">G</div>
+          <div class="mini-col-hdr c-o">O</div>
+        `;
+        card.appendChild(cols);
+
         const gridEl = document.createElement("div");
         gridEl.className = "mini-grid";
         const grid = getCartela200(cardNumber);
@@ -702,25 +763,22 @@
             btn.className = "cell";
             btn.textContent = val;
             const isFree = r === 2 && c === 2;
-            if (isFree || marks[r][c]) btn.classList.add("marked");
-            if (!isFree && calledSet.has(val)) btn.classList.add("called-hint");
-            btn.addEventListener("click", () => {
-              if (isFree) return;
-              marks[r][c] = !marks[r][c];
-              renderStageBox();
-              checkAndShowWin(cardNumber, marks);
-            });
+            if (!isPreview && (isFree || marks[r][c])) btn.classList.add("marked");
+            if (!isPreview && !isFree && calledSet.has(val)) btn.classList.add("called-hint");
+            if (!isPreview) {
+              btn.addEventListener("click", () => {
+                if (isFree) return;
+                marks[r][c] = !marks[r][c];
+                renderCartelasColGrid();
+                checkAndShowWin(cardNumber, marks);
+              });
+            }
             gridEl.appendChild(btn);
           }
         }
         card.appendChild(gridEl);
         wrap.appendChild(card);
       });
-
-      box.innerHTML = "";
-      box.appendChild(wrap);
-      actionBtn.className = roundPhase === "playing" ? "btn-status active" : "btn-status lobby";
-      actionBtn.textContent = roundPhase === "playing" ? "BINGO!" : "PICK CARD";
     }
 
     function renderCartelaGrid() {
@@ -744,6 +802,7 @@
         btn.addEventListener("click", () => {
           state.previewCartela = i;
           renderCartelaGrid();
+          renderCartelasColGrid();
         });
         gridEl.appendChild(btn);
       }
@@ -794,7 +853,7 @@
       syncStats();
       renderMasterGrid();
       renderRecentChips();
-      renderStageBox();
+      renderCartelasColGrid();
       speak(label);
       state.myCartelas.forEach((marks, cardNumber) => checkAndShowWin(cardNumber, marks));
     }
@@ -807,8 +866,9 @@
         drawOne();
         state.autoTimer = setInterval(drawOne, 3500);
       }
-      renderStageBox();
+      renderWatchBox();
       renderCartelaGrid();
+      renderCartelasColGrid();
     }
 
     function resetRound() {
@@ -825,8 +885,9 @@
       syncStats();
       renderMasterGrid();
       renderRecentChips();
-      renderStageBox();
+      renderWatchBox();
       renderCartelaGrid();
+      renderCartelasColGrid();
     }
 
     function setMsg(id, msg, type = "ok") {
@@ -835,7 +896,6 @@
       el.textContent = msg;
     }
 
-    // Events
     document.getElementById("cartelaSearch").addEventListener("input", renderCartelaGrid);
     document.getElementById("lockCartelaBtn").addEventListener("click", () => {
       if (roundPhase === "playing") { setMsg("gameStatus", "ጨዋታው ተጀምሯል።", "error"); return; }
@@ -845,7 +905,8 @@
       state.takenCards.set(num, state.userId);
       syncStats();
       renderCartelaGrid();
-      renderStageBox();
+      renderCartelasColGrid();
+      renderWatchBox();
       setMsg("gameStatus", `Cartela #${num} ተይዟል።`, "ok");
     });
 
@@ -873,7 +934,8 @@
       syncStats();
       renderMasterGrid();
       renderRecentChips();
-      renderStageBox();
+      renderWatchBox();
+      renderCartelasColGrid();
     });
     document.getElementById("newRoundBtn").addEventListener("click", resetRound);
     document.getElementById("closePickerBtn").addEventListener("click", () => document.getElementById("pickerModal").classList.remove("show"));
@@ -920,14 +982,15 @@
         else state.countdown = 30;
       }
       document.getElementById("modalTimer").textContent = `${Math.max(0, state.countdown)}s`;
-      renderStageBox();
+      renderWatchBox();
     }, 1000);
 
     syncStats();
     renderMasterGrid();
     renderRecentChips();
-    renderStageBox();
+    renderWatchBox();
     renderCartelaGrid();
+    renderCartelasColGrid();
   </script>
 </body>
 </html>
