@@ -87,16 +87,18 @@
       padding: 7px 0;
       text-align: center;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
     }
     .m-cell.called {
       background: var(--warn);
       color: #fff;
+      font-weight: 900;
       box-shadow: 0 0 0 1px #fed7aa inset;
     }
     .m-cell.latest {
       background: var(--ok);
       color: #fff;
+      font-weight: 900;
       box-shadow: 0 0 0 2px var(--gold);
     }
 
@@ -287,12 +289,26 @@
       padding: 10px 0;
       background: var(--card);
       color: #fff;
-      font-weight: 800;
+      font-weight: 700;
       font-size: 13px;
       cursor: pointer;
     }
-    .cell.called-hint { outline: 2px solid var(--gold); }
-    .cell.marked { background: var(--ok); }
+    .cell.called-hint {
+      outline: 2px solid var(--gold);
+      font-weight: 900;
+      font-size: 15px;
+      color: #fef08a;
+      background: #5b3a82;
+    }
+    .cell.marked {
+      background: var(--ok);
+      color: #fff;
+      font-weight: 900;
+    }
+    .cell.marked.called-hint {
+      outline: 2px solid #ffffff;
+      box-shadow: 0 0 0 2px var(--gold);
+    }
 
     .banner {
       background: var(--btn);
@@ -348,7 +364,7 @@
     .congra-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(10, 8, 24, 0.82);
+      background: rgba(10, 8, 24, 0.85);
       display: none;
       align-items: center;
       justify-content: center;
@@ -432,6 +448,7 @@
     <div id="cardsWrap"></div>
     <button type="button" class="btn-ok" id="checkBingoBtn" style="width:100%;margin-bottom:6px;">BINGO (Verify Win)</button>
     <button type="button" class="btn-primary" id="manualDrawBtn" style="width:100%;margin-bottom:6px;">Draw 1 (Manual)</button>
+    <button type="button" class="btn-leave" id="newRoundBtn" style="width:100%;margin-bottom:6px;">New Round (Reset)</button>
     <div id="gameStatus" class="status"></div>
   </div>
 
@@ -475,13 +492,13 @@
     const SUPABASE_ANON_KEY = "";
     const MAX_CARTELAS_PER_PLAYER = 2;
     const MIN_PLAYERS_TO_START = 1;
-    const COMMISSION_RATE = 0.15; // 15% operator fee
-    const DERASH_RATE = 1 - COMMISSION_RATE; // 85% payout
+    const COMMISSION_RATE = 0.15;
+    const DERASH_RATE = 1 - COMMISSION_RATE;
 
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    let roundPhase = "lobby"; // "lobby" | "playing"
+    let roundPhase = "lobby";
     const state = {
       roundId: "DBU101",
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
@@ -615,6 +632,14 @@
       return { won: false, type: null };
     }
 
+    function speak(text) {
+      if (!state.voiceOn || !("speechSynthesis" in window)) return;
+      try {
+        speechSynthesis.cancel();
+        speechSynthesis.speak(new SpeechSynthesisUtterance(String(text)));
+      } catch (_) {}
+    }
+
     async function onVerifyClaim(winningCardNumber) {
       return {
         roundId: state.roundId,
@@ -630,6 +655,7 @@
       const modal = document.getElementById("congraModal");
       modal.classList.add("show");
       modal.setAttribute("aria-hidden", "false");
+      speak("Bingo! Congra!");
 
       const claimBtn = document.getElementById("claimBtn");
       claimBtn.disabled = false;
@@ -652,7 +678,7 @@
       const res = verifyCardWin(cardNumber, marks);
       if (!res.won) {
         if (manualTrigger) {
-          setGameMsg("ገና አልተዘጋም — የወጡ ቁጥሮችን በትክክል መስመርህን አረጋግጥ።", "error");
+          setGameMsg("ገና አልተዘጋም — የወጡ ቁጥሮችን ብቻ በትክክል ሰምረህ 1 መስመር አሟላ።", "error");
         }
         return;
       }
@@ -745,14 +771,6 @@
       });
     }
 
-    function speak(text) {
-      if (!state.voiceOn || !("speechSynthesis" in window)) return;
-      try {
-        speechSynthesis.cancel();
-        speechSynthesis.speak(new SpeechSynthesisUtterance(String(text)));
-      } catch (_) {}
-    }
-
     function drawOne() {
       if (state.calledNumbers.length >= 75) return;
       let n;
@@ -830,7 +848,7 @@
           return;
         }
       }
-      setGameMsg("ገና አልተዘጋም — የወጡ ቁጥሮችን በትክክል መስመርህን አረጋግጥ።", "error");
+      setGameMsg("ገና አልተዘጋም — የወጡ ቁጥሮችን ብቻ በትክክል ሰምረህ 1 መስመር አሟላ።", "error");
     });
 
     document.getElementById("manualDrawBtn").addEventListener("click", () => {
@@ -840,6 +858,7 @@
       renderWatchBox();
     });
 
+    document.getElementById("newRoundBtn").addEventListener("click", resetRound);
     document.getElementById("autoSwitch").addEventListener("change", (e) => startAutoDraw(e.target.checked));
     document.getElementById("voiceToggleBtn").addEventListener("click", (e) => {
       state.voiceOn = !state.voiceOn;
