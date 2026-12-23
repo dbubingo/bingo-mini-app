@@ -85,9 +85,16 @@
       padding: 10px 0;
       font-size: 12px;
       font-weight: 900;
-      color: #fff;
-      background: var(--orange);
+      color: #151029;
+      background: #ffffff;
       cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .pick-cell.selected {
+      background: var(--gold);
+      color: #151029;
+      box-shadow: 0 0 0 3px #ffffff inset, 0 0 12px rgba(250, 204, 21, 0.75);
+      transform: scale(1.04);
     }
     .pick-cell.taken {
       background: #221b38;
@@ -96,7 +103,12 @@
       cursor: not-allowed;
       opacity: 0.72;
     }
-    .pick-cell.mine { background: var(--ok); box-shadow: 0 0 0 2px #fff inset; }
+    .pick-cell.mine {
+      background: var(--ok);
+      color: #ffffff;
+      box-shadow: 0 0 0 3px #ffffff inset, 0 0 12px rgba(16, 185, 129, 0.75);
+      transform: scale(1.04);
+    }
 
     .action-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .strip-btn {
@@ -585,16 +597,20 @@
       const calledSet = new Set(state.called);
       const ok = (r, c) => (r === 2 && c === 2) || (marks[r][c] && calledSet.has(grid[r][c]));
 
-      const lines = [];
-      for (let r = 0; r < 5; r++) lines.push([0,1,2,3,4].map((c) => [r, c]));
-      for (let c = 0; c < 5; c++) lines.push([0,1,2,3,4].map((r) => [r, c]));
-      lines.push([0,1,2,3,4].map((i) => [i, i]));
-      lines.push([0,1,2,3,4].map((i) => [i, 4 - i]));
+      const lines = [
+        ...[0,1,2,3,4].map((r) => [0,1,2,3,4].map((c) => [r, c])),
+        ...[0,1,2,3,4].map((c) => [0,1,2,3,4].map((r) => [r, c])),
+        [0,1,2,3,4].map((i) => [i, i]),
+        [0,1,2,3,4].map((i) => [i, 4 - i]),
+        [[0,0],[0,4],[4,0],[4,4]]
+      ];
 
-      for (const line of lines) {
-        if (line.every(([r, c]) => ok(r, c))) return line;
-      }
-      return null;
+      const matched = lines.find((line) => line.every(([r, c]) => ok(r, c)));
+      if (matched) return matched;
+
+      const all25 = [];
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) all25.push([r, c]);
+      return all25.every(([r, c]) => ok(r, c)) ? all25 : null;
     }
 
     function renderPicker() {
@@ -606,12 +622,15 @@
         btn.className = "pick-cell";
         const isMine = state.lockedCartels.has(i);
         const isTakenByOther = state.takenCartels.has(i) && !isMine;
+        const isSelected = state.selectedCartel === i && !isMine && !isTakenByOther;
 
-        btn.textContent = isTakenByOther ? `🔒${i}` : i;
+        btn.textContent = isTakenByOther ? `🔒${i}` : isMine ? `✓${i}` : i;
         if (isMine) btn.classList.add("mine");
         else if (isTakenByOther) {
           btn.classList.add("taken");
           btn.disabled = true;
+        } else if (isSelected) {
+          btn.classList.add("selected");
         }
         btn.addEventListener("click", () => {
           if (isTakenByOther) return;
@@ -692,255 +711,4 @@
       document.getElementById("gameId").textContent = state.roundId;
       document.getElementById("playersCount").textContent = players;
       document.getElementById("betVal").textContent = state.stake;
-      document.getElementById("derashVal").textContent = derash;
-      document.getElementById("calledCount").textContent = state.called.length;
-      document.getElementById("stakeVal").textContent = state.stake;
-      document.getElementById("recentText").textContent = state.called.length
-        ? state.called.slice(-3).reverse().map((n) => `${getLetter(n)}-${n}`).join(" · ")
-        : (canStartRound() ? "READY" : "WAITING FOR 2+ PLAYERS");
-    }
-
-    function speak(txt) {
-      if (!state.voiceOn || !("speechSynthesis" in window)) return;
-      try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(txt)); } catch (_) {}
-    }
-
-    async function verifyAndClaimBingo() {
-      const cur = activeCartel();
-      if (state.bingoShown || cur === null) return;
-      const winLine = findWinningLine(cur);
-      if (!winLine) return;
-
-      state.bingoShown = true;
-      state.winningCells = new Set(winLine.map(([r, c]) => `${r},${c}`));
-      stopDraw();
-
-      const hasBackend = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
-      const players = Math.max(1, state.takenCartels.size);
-      const fallbackDerash = Number((players * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
-      let winners = [{ name: `Player ${state.userId}`, id: `#${cur} (${hasBackend ? 0 : fallbackDerash} ETB)` }];
-
-      if (hasBackend) {
-        try {
-          const res = await rpcCall("claim_bingo", {
-            p_round_id: state.roundId,
-            p_telegram_id: state.userId,
-            p_cartela_no: cur,
-            p_marked: flattenMarks25(cur),
-          });
-          if (Array.isArray(res?.winners) && res.winners.length) {
-            winners = res.winners.map((w) => ({
-              name: `TG ${w.telegram_id}`,
-              id: `#${w.cartela_no} (${res.share_per_winner ?? 0} ETB)`
-            }));
-          }
-          await syncWallet();
-        } catch (_) {
-          winners = [{ name: `Player ${state.userId}`, id: `#${cur} (NOT PAID)` }];
-        }
-      }
-
-      renderCartelInto("liveCartelGrid", cur, true, true);
-      document.getElementById("winnersTitle").textContent = `🏆 ${winners.length} PLAYER${winners.length > 1 ? "S" : ""} WON!`;
-      document.getElementById("winnersRow").innerHTML = winners.map((w) =>
-        `<div class="winner-pill"><strong>${w.name}</strong><span>${w.id}</span></div>`
-      ).join("");
-      document.getElementById("winCartelLabel").textContent = `WINNING CARTEL #${cur}`;
-      renderCartelInto("winCartelGrid", cur, false, true);
-      document.getElementById("bingoModal").classList.add("show");
-      speak(`Congra! Bingo! Cartela ${cur}`);
-
-      let left = 5;
-      const lbl = document.getElementById("nextRoundLbl");
-      const bar = document.getElementById("progressFill");
-      lbl.textContent = `STARTING IN ${left}S`;
-      bar.style.width = "100%";
-      clearInterval(state.roundTimer);
-      state.roundTimer = setInterval(() => {
-        left -= 1;
-        lbl.textContent = `STARTING IN ${Math.max(0, left)}S`;
-        bar.style.width = `${Math.max(0, left) * 20}%`;
-        if (left <= 0) {
-          clearInterval(state.roundTimer);
-          document.getElementById("bingoModal").classList.remove("show");
-          resetToLobby();
-        }
-      }, 1000);
-    }
-
-    function drawBall() {
-      if (state.called.length >= 75 || state.bingoShown) return;
-      let n;
-      do { n = Math.floor(Math.random() * 75) + 1; } while (state.called.includes(n));
-      state.called.push(n);
-      state.current = n;
-      const label = `${getLetter(n)}-${n}`;
-      document.getElementById("loadingLbl").classList.add("hidden");
-      const ball = document.getElementById("currentBall");
-      ball.classList.remove("hidden");
-      ball.textContent = label;
-      speak(label);
-      renderMaster();
-      const cur = activeCartel();
-      autoMarkCalled(cur);
-      renderStats();
-      renderCartelInto("liveCartelGrid", cur, true, true);
-      verifyAndClaimBingo();
-    }
-
-    function startDraw() {
-      stopDraw();
-      if (!state.autoOn || state.bingoShown) return;
-      drawBall();
-      state.drawTimer = setInterval(drawBall, 2800);
-    }
-
-    function stopDraw() {
-      if (state.drawTimer) { clearInterval(state.drawTimer); state.drawTimer = null; }
-    }
-
-    function switchView(v) {
-      state.view = v;
-      document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
-      document.getElementById("liveView").classList.toggle("hidden", v !== "live");
-      document.getElementById("bottomActionBtn").textContent = v === "lobby" ? "START LIVE" : "LOBBY";
-    }
-
-    function resetToLobby() {
-      stopDraw();
-      state.called = [];
-      state.current = null;
-      state.marks.clear();
-      state.winningCells.clear();
-      state.selectedCartel = null;
-      state.lockedCartels.clear();
-      state.takenCartels.clear();
-      state.bingoShown = false;
-      state.countdown = START_COUNTDOWN;
-      document.getElementById("loadingLbl").classList.remove("hidden");
-      document.getElementById("currentBall").classList.add("hidden");
-      switchView("lobby");
-      renderAll();
-      syncTakenCartelas();
-      syncWallet();
-    }
-
-    function renderAll() {
-      renderPicker();
-      const cur = activeCartel();
-      autoMarkCalled(cur);
-      renderStats();
-      renderMaster();
-      renderCartelInto("lobbyCartelGrid", cur, false, false);
-      renderCartelInto("liveCartelGrid", cur, true, true);
-    }
-
-    document.getElementById("lockCardBtn").addEventListener("click", async () => {
-      if (state.selectedCartel === null) {
-        alert("መጀመሪያ ካርቴላ ምረጥ።");
-        return;
-      }
-      if (state.takenCartels.has(state.selectedCartel) && !state.lockedCartels.has(state.selectedCartel)) {
-        alert("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
-        return;
-      }
-      if (state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
-        alert("ብር አልተመደበም! መጀመሪያ Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
-        return;
-      }
-      try {
-        await rpcCall("lock_cartela", {
-          p_round_id: state.roundId,
-          p_cartela_no: state.selectedCartel,
-          p_telegram_id: state.userId,
-        });
-        if (!state.lockedCartels.has(state.selectedCartel) && state.stake > 0) {
-          let rem = state.stake;
-          const fromPlay = Math.min(state.playWallet, rem);
-          state.playWallet -= fromPlay;
-          rem -= fromPlay;
-          state.mainWallet = Math.max(0, state.mainWallet - rem);
-        }
-        state.lockedCartels.add(state.selectedCartel);
-        state.takenCartels.add(state.selectedCartel);
-        if (state.takenCartels.size >= MIN_PLAYERS_TO_START && state.countdown < GRACE_COUNTDOWN) {
-          state.countdown = GRACE_COUNTDOWN;
-        }
-        renderAll();
-        syncWallet();
-      } catch (e) {
-        alert(e.message);
-      }
-    });
-
-    document.getElementById("openDepositBtn").addEventListener("click", () => document.getElementById("depositModal").classList.add("show"));
-    document.getElementById("closeDepBtn").addEventListener("click", () => document.getElementById("depositModal").classList.remove("show"));
-
-    document.getElementById("depositForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById("depMsg");
-      if (!DEPOSIT_ENDPOINT) {
-        msg.className = "msg err";
-        msg.textContent = "SUPABASE_URL ያስፈልጋል (Edge Function submit-deposit).";
-        return;
-      }
-      try {
-        const res = await fetch(DEPOSIT_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            telegram_id: document.getElementById("depTgId").value.trim(),
-            amount: Number(document.getElementById("depAmount").value),
-            tx_id: document.getElementById("depTxId").value.trim(),
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-        msg.className = "msg ok";
-        msg.textContent = "Deposit submitted (pending approval).";
-      } catch (err) {
-        msg.className = "msg err";
-        msg.textContent = err.message;
-      }
-    });
-
-    document.getElementById("backToLiveBtn").addEventListener("click", () => { switchView("live"); startDraw(); });
-    document.getElementById("bottomActionBtn").addEventListener("click", () => {
-      if (state.view === "lobby") { switchView("live"); startDraw(); }
-      else { stopDraw(); switchView("lobby"); }
-    });
-    document.getElementById("autoSwitch").addEventListener("change", (e) => {
-      state.autoOn = e.target.checked;
-      if (state.autoOn) startDraw(); else stopDraw();
-    });
-    document.getElementById("voiceBtn").addEventListener("click", (e) => {
-      state.voiceOn = !state.voiceOn;
-      e.target.textContent = state.voiceOn ? "🔊" : "🔇";
-    });
-    document.getElementById("leaveBtn").addEventListener("click", () => { if (tg) tg.close(); else resetToLobby(); });
-    document.getElementById("refreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); });
-    document.getElementById("lobbyRefreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); });
-
-    setInterval(() => {
-      if (state.view !== "lobby") return;
-      state.countdown -= 1;
-      if (state.countdown <= 0) {
-        if (canStartRound()) {
-          switchView("live");
-          startDraw();
-        } else {
-          state.countdown = START_COUNTDOWN;
-          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-          renderStats();
-        }
-      } else {
-        document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-      }
-    }, 1000);
-
-    renderAll();
-    syncTakenCartelas();
-    syncWallet();
-  </script>
-</body>
-</html>
+      document.getElementById("derashVal
