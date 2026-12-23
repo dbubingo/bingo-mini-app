@@ -60,13 +60,37 @@
       padding: 14px;
       margin-bottom: 12px;
     }
-    .selector-row {
+    .cartela-toolbar {
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 8px;
+      margin-bottom: 8px;
+    }
+    .cartela-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+      background: var(--bg);
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid #475569;
       margin-bottom: 10px;
     }
-    select, input {
+    .cartela-item {
+      padding: 8px 4px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .cartela-item.preview { outline: 2px solid #38bdf8; }
+    .cartela-item.mine { background: var(--ok); color: #fff; }
+    .cartela-item:disabled { opacity: 0.45; cursor: not-allowed; }
+    input {
       width: 100%;
       padding: 11px 12px;
       border-radius: 10px;
@@ -74,6 +98,17 @@
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
+    }
+    .draw-bar {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
     }
     .bingo-head {
       display: grid;
@@ -93,30 +128,43 @@
     .n { background: #845ef7; }
     .g { background: #12b886; }
     .o { background: #f76707; }
+    .cards-wrap {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .card-box {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid #334155;
+    }
+    .card-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
     .card-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 7px;
-      margin-bottom: 12px;
+      gap: 6px;
     }
     .cell {
       border: 0;
       background: var(--panel-2);
       color: var(--text);
-      border-radius: 10px;
-      padding: 13px 0;
+      border-radius: 9px;
+      padding: 12px 0;
       text-align: center;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
     }
-    .cell.called-hint {
-      outline: 2px solid var(--warn);
-    }
-    .cell.marked {
-      background: var(--ok);
-      color: #fff;
-    }
+    .cell.called-hint { outline: 2px solid var(--warn); }
+    .cell.marked { background: var(--ok); color: #fff; }
     .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -126,9 +174,9 @@
     button {
       border: 0;
       border-radius: 10px;
-      padding: 12px;
+      padding: 11px;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13px;
       color: #fff;
       background: var(--btn);
       cursor: pointer;
@@ -136,17 +184,6 @@
     .btn-warn { background: #b45309; }
     .btn-ok { background: var(--ok); }
     .btn-danger { background: var(--danger); }
-    .draw-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: var(--bg);
-      padding: 10px 12px;
-      border-radius: 10px;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
     .banner {
       background: var(--btn);
       border-radius: 12px;
@@ -157,6 +194,7 @@
       font-size: 14px;
       font-weight: 600;
     }
+    form input { margin-bottom: 10px; }
     .status {
       margin-top: 10px;
       padding: 10px 12px;
@@ -203,28 +241,30 @@
 
   <div class="stats">
     <div class="stat"><small>Game ID</small><strong id="gameId">DBU101</strong></div>
-    <div class="stat"><small>Players</small><strong id="playersCount">1</strong></div>
-    <div class="stat"><small>Bet</small><strong id="betAmount">10</strong></div>
-    <div class="stat"><small>Derash 25%</small><strong id="derashAmount">2.5</strong></div>
-    <div class="stat"><small>Called</small><strong id="calledCount">0</strong></div>
+    <div class="stat"><small>Players</small><strong id="playersCount">5</strong></div>
+    <div class="stat"><small>Bet</small><strong id="betAmount">50</strong></div>
+    <div class="stat"><small>Fee 15%</small><strong id="feeAmount">37.5</strong></div>
+    <div class="stat"><small>Derash 85%</small><strong id="derashAmount">212.5</strong></div>
   </div>
 
   <div class="panel">
-    <div class="selector-row">
-      <select id="cartelaSelect"></select>
-      <button type="button" class="btn-ok" id="lockCartelaBtn">ያዝ (1 ብቻ)</button>
+    <div class="cartela-toolbar">
+      <input id="cartelaSearch" type="number" min="1" max="200" placeholder="Cartela ፈልግ (1–200)..." />
+      <button type="button" class="btn-ok" id="lockCartelaBtn">ያዝ (Max 2)</button>
     </div>
+    <div id="cartelaGrid" class="cartela-grid"></div>
 
     <div class="draw-bar">
       <div>Current: <strong id="currentCall">-</strong></div>
+      <div>Called: <strong id="calledCount">0</strong></div>
       <div>Timer: <strong id="timerText">35s</strong></div>
-      <div>Cartela: <strong id="activeCartelaLabel">None</strong></div>
+      <div>Cartelas: <strong id="activeCartelasLabel">0/2</strong></div>
     </div>
 
     <div class="bingo-head">
       <div class="b">B</div><div class="i">I</div><div class="n">N</div><div class="g">G</div><div class="o">O</div>
     </div>
-    <div class="card-grid" id="bingoCard"></div>
+    <div id="cardsWrap" class="cards-wrap"></div>
 
     <div class="row-2">
       <button type="button" id="voiceBtn">Voice: ON</button>
@@ -266,6 +306,9 @@
   <script>
     const DEPOSIT_ENDPOINT = ""; // Supabase Edge Function / RPC URL (POST)
     const SUPABASE_ANON_KEY = "";
+    const MAX_CARTELAS_PER_PLAYER = 2;
+    const COMMISSION_RATE = 0.15; // 15% የአንተ ድርሻ
+    const DERASH_RATE = 1 - COMMISSION_RATE; // 85% ለአሸናፊው
 
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -273,18 +316,33 @@
     const roundState = {
       roundId: "DBU101",
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
-      bet: 10,
-      playersCount: 1,
-      activeCartela: null,
+      bet: 50,
+      playersCount: 5,
+      previewCartela: 1,
+      myCartelas: new Map(), // cardNumber -> 5x5 boolean marks
       takenCards: new Map(), // cardNumber -> userId
       calledNumbers: [],
       currentNumber: null,
       countdown: 35,
       voiceOn: true,
       autoTimer: null,
-      winShown: false,
-      marks: null
+      winShown: false
     };
+
+    function calculatePayout(playersCount, bet) {
+      const pool = Number(playersCount || 0) * Number(bet || 0);
+      const commission = Number((pool * COMMISSION_RATE).toFixed(2));
+      const derash = Number((pool * DERASH_RATE).toFixed(2));
+      return { pool, commission, derash };
+    }
+
+    function updateStatsUI() {
+      const { commission, derash } = calculatePayout(roundState.playersCount, roundState.bet);
+      document.getElementById("playersCount").textContent = roundState.playersCount;
+      document.getElementById("betAmount").textContent = roundState.bet;
+      document.getElementById("feeAmount").textContent = commission;
+      document.getElementById("derashAmount").textContent = derash;
+    }
 
     function getCartela200(cardNumber) {
       const num = Math.max(1, Math.min(200, Number(cardNumber) || 1));
@@ -316,31 +374,6 @@
       el.textContent = msg;
     }
 
-    function populateCartelaSelect() {
-      const sel = document.getElementById("cartelaSelect");
-      sel.innerHTML = "";
-      const locked = roundState.activeCartela !== null;
-      for (let i = 1; i <= 200; i++) {
-        const opt = document.createElement("option");
-        opt.value = i;
-        const owner = roundState.takenCards.get(i);
-        const isMine = roundState.activeCartela === i;
-        if (isMine) {
-          opt.textContent = `Cartela #${i} (የእርስዎ)`;
-          opt.selected = true;
-        } else if (owner && owner !== roundState.userId) {
-          opt.disabled = true;
-          opt.textContent = `Cartela #${i} (ተይዟል)`;
-        } else if (locked) {
-          opt.disabled = true;
-          opt.textContent = `Cartela #${i} (ተቆልፏል - 1 ብቻ)`;
-        } else {
-          opt.textContent = `Cartela #${i}`;
-        }
-        sel.appendChild(opt);
-      }
-    }
-
     function checkBingoWin(markedGrid) {
       for (let r = 0; r < 5; r++) {
         if (markedGrid[r].every(Boolean)) return { won: true, type: `Row ${r + 1}` };
@@ -356,34 +389,31 @@
       return { won: false, type: null };
     }
 
-    async function onVerifyClaim() {
-      // Backend/Supabase verification hook (prevents client-side cheating)
+    async function onVerifyClaim(winningCardNumber) {
       return {
         roundId: roundState.roundId,
-        cartela: roundState.activeCartela,
+        cartela: winningCardNumber,
         calledNumbers: roundState.calledNumbers
       };
     }
 
-    function maybeShowCongra() {
-      if (roundState.winShown || !roundState.marks) return;
-      const res = checkBingoWin(roundState.marks);
+    function maybeShowCongra(cardNumber, marks) {
+      if (roundState.winShown) return;
+      const res = checkBingoWin(marks);
       if (!res.won) return;
 
       roundState.winShown = true;
-      const pool = roundState.playersCount * roundState.bet;
-      const derash = pool * 0.25;
-      const payout = pool - derash;
+      const { commission, derash } = calculatePayout(roundState.playersCount, roundState.bet);
 
-      document.getElementById("congraPattern").textContent = `Pattern: ${res.type}`;
-      document.getElementById("congraPrize").textContent = `Prize: ${payout} ETB (Derash 25%: ${derash} ETB)`;
+      document.getElementById("congraPattern").textContent = `Cartela #${cardNumber} — ${res.type}`;
+      document.getElementById("congraPrize").textContent = `Derash (85%): ${derash} ETB | Fee (15%): ${commission} ETB`;
       const modal = document.getElementById("congraModal");
       modal.classList.add("show");
       modal.setAttribute("aria-hidden", "false");
 
       if (roundState.voiceOn && "speechSynthesis" in window) {
         speechSynthesis.cancel();
-        speechSynthesis.speak(new SpeechSynthesisUtterance(`Bingo! ${res.type}`));
+        speechSynthesis.speak(new SpeechSynthesisUtterance(`Bingo! Cartela ${cardNumber}, ${res.type}`));
       }
 
       const claimBtn = document.getElementById("claimBtn");
@@ -393,7 +423,7 @@
         claimBtn.disabled = true;
         claimBtn.textContent = "Checking...";
         try {
-          await onVerifyClaim();
+          await onVerifyClaim(cardNumber);
           claimBtn.textContent = "Verified!";
         } catch {
           claimBtn.disabled = false;
@@ -402,15 +432,71 @@
       };
     }
 
-    function renderCard() {
-      const gridEl = document.getElementById("bingoCard");
+    function renderCartelaGrid() {
+      const gridEl = document.getElementById("cartelaGrid");
+      const searchVal = Number(document.getElementById("cartelaSearch")?.value || 0);
       gridEl.innerHTML = "";
-      if (!roundState.activeCartela) {
-        gridEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:#94a3b8;">1 ካርቴላ (1–200) በመምረጥ "ያዝ (1 ብቻ)" ይጫኑ።</div>`;
-        return;
+      const atLimit = roundState.myCartelas.size >= MAX_CARTELAS_PER_PLAYER;
+
+      for (let i = 1; i <= 200; i++) {
+        if (searchVal >= 1 && searchVal <= 200 && i !== searchVal && !String(i).startsWith(String(searchVal))) {
+          continue;
+        }
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cartela-item";
+        btn.textContent = `#${i}`;
+
+        const owner = roundState.takenCards.get(i);
+        const isMine = roundState.myCartelas.has(i);
+        const isTakenByOther = Boolean(owner && owner !== roundState.userId);
+
+        if (isMine) btn.classList.add("mine");
+        else if (i === roundState.previewCartela) btn.classList.add("preview");
+
+        if (isTakenByOther || (atLimit && !isMine)) btn.disabled = true;
+
+        btn.addEventListener("click", () => {
+          roundState.previewCartela = i;
+          renderCartelaGrid();
+          renderCardsWrap();
+        });
+        gridEl.appendChild(btn);
       }
-      const grid = getCartela200(roundState.activeCartela);
+      document.getElementById("activeCartelasLabel").textContent = `${roundState.myCartelas.size}/${MAX_CARTELAS_PER_PLAYER}`;
+    }
+
+    function renderSingleCardBox(cardNumber, marks, isPreview = false) {
+      const box = document.createElement("div");
+      box.className = "card-box";
+
+      const head = document.createElement("div");
+      head.className = "card-box-head";
+      head.innerHTML = `<span>${isPreview ? "ቅድመ-እይታ" : "የተያዘ"} Cartela #${cardNumber}</span>`;
+
+      if (!isPreview) {
+        const releaseBtn = document.createElement("button");
+        releaseBtn.type = "button";
+        releaseBtn.className = "btn-danger";
+        releaseBtn.style.padding = "5px 10px";
+        releaseBtn.style.fontSize = "12px";
+        releaseBtn.textContent = "ልቀቅ";
+        releaseBtn.addEventListener("click", () => {
+          roundState.myCartelas.delete(cardNumber);
+          roundState.takenCards.delete(cardNumber);
+          renderCartelaGrid();
+          renderCardsWrap();
+          setGameMessage(`Cartela #${cardNumber} ተለቋል።`, "ok");
+        });
+        head.appendChild(releaseBtn);
+      }
+      box.appendChild(head);
+
+      const gridEl = document.createElement("div");
+      gridEl.className = "card-grid";
+      const grid = getCartela200(cardNumber);
       const calledSet = new Set(roundState.calledNumbers);
+
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
           const val = grid[r][c];
@@ -419,17 +505,35 @@
           btn.className = "cell";
           btn.textContent = val;
           const isFree = r === 2 && c === 2;
-          if (isFree || roundState.marks[r][c]) btn.classList.add("marked");
-          if (!isFree && calledSet.has(val)) btn.classList.add("called-hint");
-          btn.addEventListener("click", () => {
-            if (isFree) return;
-            roundState.marks[r][c] = !roundState.marks[r][c];
-            renderCard();
-            maybeShowCongra();
-          });
+          if (!isPreview && (isFree || marks[r][c])) btn.classList.add("marked");
+          if (!isPreview && !isFree && calledSet.has(val)) btn.classList.add("called-hint");
+          if (isPreview) {
+            btn.style.cursor = "default";
+          } else {
+            btn.addEventListener("click", () => {
+              if (isFree) return;
+              marks[r][c] = !marks[r][c];
+              renderCardsWrap();
+              maybeShowCongra(cardNumber, marks);
+            });
+          }
           gridEl.appendChild(btn);
         }
       }
+      box.appendChild(gridEl);
+      return box;
+    }
+
+    function renderCardsWrap() {
+      const wrap = document.getElementById("cardsWrap");
+      wrap.innerHTML = "";
+      if (roundState.myCartelas.size === 0) {
+        wrap.appendChild(renderSingleCardBox(roundState.previewCartela, null, true));
+        return;
+      }
+      roundState.myCartelas.forEach((marks, cardNumber) => {
+        wrap.appendChild(renderSingleCardBox(cardNumber, marks, false));
+      });
     }
 
     function speak(text) {
@@ -447,28 +551,31 @@
       document.getElementById("currentCall").textContent = n;
       document.getElementById("calledCount").textContent = roundState.calledNumbers.length;
       speak(n);
-      renderCard();
+      renderCardsWrap();
     }
 
+    document.getElementById("cartelaSearch").addEventListener("input", renderCartelaGrid);
+
     document.getElementById("lockCartelaBtn").addEventListener("click", () => {
-      if (roundState.activeCartela !== null) {
-        setGameMessage(`በዚህ ራውንድ Cartela #${roundState.activeCartela} ይዘሃል። 1 ካርቴላ ብቻ ነው የሚፈቀደው።`, "error");
+      const num = roundState.previewCartela;
+      if (roundState.myCartelas.has(num)) {
+        setGameMessage(`Cartela #${num} አስቀድመህ ይዘሃል።`, "error");
         return;
       }
-      const num = Number(document.getElementById("cartelaSelect").value);
+      if (roundState.myCartelas.size >= MAX_CARTELAS_PER_PLAYER) {
+        setGameMessage(`በአንድ ራውንድ እስከ ${MAX_CARTELAS_PER_PLAYER} ካርቴላ ብቻ ነው የሚፈቀደው።`, "error");
+        return;
+      }
       const owner = roundState.takenCards.get(num);
       if (owner && owner !== roundState.userId) {
         setGameMessage(`Cartela #${num} በሌላ ተጫዋች ተይዟል።`, "error");
         return;
       }
-      roundState.activeCartela = num;
+      roundState.myCartelas.set(num, createInitialMarks());
       roundState.takenCards.set(num, roundState.userId);
-      roundState.marks = createInitialMarks();
-      roundState.winShown = false;
-      document.getElementById("activeCartelaLabel").textContent = `#${num}`;
-      populateCartelaSelect();
-      renderCard();
-      setGameMessage(`Cartela #${num} ተይዟል። በእጅህ (manual) ስምር።`, "ok");
+      renderCartelaGrid();
+      renderCardsWrap();
+      setGameMessage(`Cartela #${num} ተይዟል (${roundState.myCartelas.size}/${MAX_CARTELAS_PER_PLAYER})። በእጅህ ስምር።`, "ok");
     });
 
     document.getElementById("voiceBtn").addEventListener("click", (e) => {
@@ -491,20 +598,20 @@
     document.getElementById("newRoundBtn").addEventListener("click", () => {
       if (roundState.autoTimer) { clearInterval(roundState.autoTimer); roundState.autoTimer = null; }
       document.getElementById("autoDrawBtn").textContent = "Auto Draw";
-      roundState.activeCartela = null;
+      roundState.myCartelas.clear();
       roundState.takenCards.clear();
       roundState.calledNumbers = [];
       roundState.currentNumber = null;
       roundState.countdown = 35;
       roundState.winShown = false;
-      roundState.marks = null;
+      roundState.previewCartela = 1;
       document.getElementById("currentCall").textContent = "-";
       document.getElementById("calledCount").textContent = "0";
-      document.getElementById("activeCartelaLabel").textContent = "None";
       document.getElementById("congraModal").classList.remove("show");
-      populateCartelaSelect();
-      renderCard();
-      setGameMessage("አዲስ ራውንድ ተጀምሯል። 1 ካርቴላ ምረጥ።", "ok");
+      updateStatsUI();
+      renderCartelaGrid();
+      renderCardsWrap();
+      setGameMessage("አዲስ ራውንድ ተጀምሯል። እስከ 2 ካርቴላ መምረጥ ትችላለህ።", "ok");
     });
 
     document.getElementById("closeCongraBtn").addEventListener("click", () => {
@@ -548,8 +655,9 @@
       document.getElementById("timerText").textContent = `${roundState.countdown}s`;
     }, 1000);
 
-    populateCartelaSelect();
-    renderCard();
+    updateStatsUI();
+    renderCartelaGrid();
+    renderCardsWrap();
   </script>
 </body>
 </html>
