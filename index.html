@@ -312,7 +312,9 @@
         <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">25 s</strong></div>
       </div>
 
-      <div class="picker-wrap" style="margin-top:8px;">
+      <div id="lobbyStatus" style="text-align:center;font-size:12px;font-weight:800;color:var(--gold);margin-top:6px;"></div>
+
+      <div class="picker-wrap" style="margin-top:6px;">
         <div id="pickerGrid" class="picker-grid"></div>
         <div class="action-strip">
           <button type="button" class="strip-btn btn-lock" id="lockCardBtn">ያዝ</button>
@@ -467,6 +469,11 @@
       return state.takenCartels.size >= MIN_PLAYERS_TO_START;
     }
 
+    function setLobbyStatus(msg) {
+      const el = document.getElementById("lobbyStatus");
+      if (el) el.textContent = msg || "";
+    }
+
     async function rpcCall(fnName, body) {
       if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
@@ -606,17 +613,20 @@
     async function lockCartelByNumber(num, { silentBalanceAlert = false } = {}) {
       if (num === null || state.locking) return false;
       if (state.takenCartels.has(num) && !state.lockedCartels.has(num)) {
-        alert("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
+        setLobbyStatus("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
         return false;
       }
       if (state.lockedCartels.has(num)) {
         state.selectedCartel = num;
+        setLobbyStatus(`ካርቴላ #${num} ተይዟል።`);
         renderAll();
         return true;
       }
       if (state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
         if (!silentBalanceAlert) {
-          alert("ብር አልተመደበም! መጀመሪያ Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
+          setLobbyStatus("ብር አልተመደበም! Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
+        } else {
+          setLobbyStatus(`ካርቴላ #${num} ተመርጧል — ለመቆለፍ ብር ያስፈልጋል`);
         }
         return false;
       }
@@ -641,11 +651,12 @@
         if (state.takenCartels.size >= MIN_PLAYERS_TO_START && state.countdown < GRACE_COUNTDOWN) {
           state.countdown = GRACE_COUNTDOWN;
         }
+        setLobbyStatus(`ካርቴላ #${num} ተቆልፏል።`);
         renderAll();
         syncWallet();
         return true;
       } catch (e) {
-        alert(e.message);
+        setLobbyStatus(e.message);
         return false;
       } finally {
         state.locking = false;
@@ -876,6 +887,7 @@
       state.takenCartels.clear();
       state.bingoShown = false;
       state.countdown = START_COUNTDOWN;
+      setLobbyStatus("");
       document.getElementById("loadingLbl").classList.remove("hidden");
       document.getElementById("currentBall").classList.add("hidden");
       switchView("lobby");
@@ -896,7 +908,7 @@
 
     document.getElementById("lockCardBtn").addEventListener("click", async () => {
       if (state.selectedCartel === null) {
-        alert("መጀመሪያ ካርቴላ ምረጥ።");
+        setLobbyStatus("መጀመሪያ ካርቴላ ምረጥ።");
         return;
       }
       await lockCartelByNumber(state.selectedCartel, { silentBalanceAlert: false });
@@ -955,11 +967,15 @@
       state.countdown -= 1;
       if (state.countdown <= 0) {
         if (canStartRound()) {
+          setLobbyStatus("");
           switchView("live");
           startDraw();
         } else {
           state.countdown = START_COUNTDOWN;
           document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+          setLobbyStatus(
+            `ቢያንስ 2 የተቆለፉ ካርቴላዎች ያስፈልጋሉ (አሁን: ${state.takenCartels.size}/2) — ባላንስ 0 ከሆነ stake 0 አድርገህ ፈትን`
+          );
           renderStats();
         }
       } else {
