@@ -54,6 +54,7 @@
       border: 1px solid #4c3d82;
       border-radius: 14px;
       padding: 8px;
+      margin-bottom: 10px;
     }
     .bingo-cols {
       display: grid;
@@ -106,6 +107,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      margin-bottom: 0;
     }
     .recent-row {
       display: flex;
@@ -264,39 +266,47 @@
       color: #fff;
       font-size: 14px;
     }
+    #cardsWrap {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-items: start;
+      margin-bottom: 8px;
+    }
     .card-box {
       background: #17122b;
       border-radius: 12px;
-      padding: 10px;
-      margin-bottom: 8px;
+      padding: 8px;
+      min-width: 0;
     }
     .card-box-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 11px;
       font-weight: 800;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
     }
     .card-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
     }
     .cell {
       border: 0;
-      border-radius: 8px;
-      padding: 10px 0;
+      border-radius: 7px;
+      padding: 9px 0;
       background: var(--card);
       color: #fff;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
     }
     .cell.called-hint {
       outline: 2px solid var(--gold);
       font-weight: 900;
-      font-size: 15px;
+      font-size: 13px;
       color: #fef08a;
       background: #5b3a82;
     }
@@ -308,6 +318,10 @@
     .cell.marked.called-hint {
       outline: 2px solid #ffffff;
       box-shadow: 0 0 0 2px var(--gold);
+    }
+    @media (max-width: 420px) {
+      .card-grid { gap: 3px; }
+      .cell { padding: 8px 0; font-size: 11px; border-radius: 6px; }
     }
 
     .banner {
@@ -717,6 +731,7 @@
       const wrap = document.getElementById("cardsWrap");
       wrap.innerHTML = "";
       const entries = state.myCartelas.size === 0 ? [[state.previewCartela, null]] : Array.from(state.myCartelas.entries());
+      wrap.style.gridTemplateColumns = entries.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr";
       const calledSet = new Set(state.calledNumbers);
       entries.forEach(([cardNumber, marks]) => {
         const isPreview = marks === null;
@@ -724,12 +739,13 @@
         box.className = "card-box";
         const head = document.createElement("div");
         head.className = "card-box-head";
-        head.innerHTML = `<span>${isPreview ? "ቅድመ-እይታ" : "የተያዘ"} Cartela #${cardNumber}</span>`;
+        head.innerHTML = `<span>${isPreview ? "ቅድመ-እይታ" : "የተያዘ"} #${cardNumber}</span>`;
         if (!isPreview && roundPhase === "lobby") {
           const rel = document.createElement("button");
           rel.type = "button";
           rel.className = "btn-leave";
-          rel.style.padding = "4px 8px";
+          rel.style.padding = "3px 6px";
+          rel.style.fontSize = "10px";
           rel.textContent = "ልቀቅ";
           rel.addEventListener("click", () => {
             state.myCartelas.delete(cardNumber);
@@ -817,7 +833,7 @@
       renderCartelaGrid();
       renderCardsWrap();
       renderWatchBox();
-      setGameMsg("አዲስ ራውንድ ተጀምሯል።", "ok");
+      setGameMsg("አዲስ ራውንድ ተጀምሯል። ቢያንስ 1 ተጫዋች ሲኖር በ30s ይጀምራል።", "ok");
     }
 
     document.getElementById("cartelaSearch").addEventListener("input", renderCartelaGrid);
