@@ -59,6 +59,14 @@
     .wallet-box small { display: block; font-size: 9px; color: var(--muted); font-weight: 800; }
     .wallet-box strong { font-size: 15px; font-weight: 900; }
     .timer-val { color: var(--gold); }
+    .lobby-status {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold);
+      min-height: 18px;
+      padding: 2px 6px;
+    }
 
     .stats { display: grid; grid-template-columns: 1.35fr 0.9fr 0.65fr 0.95fr 0.7fr; gap: 6px; }
     .stat {
@@ -320,8 +328,9 @@
         <div class="wallet-box"><small>STAKE</small><strong id="stakeVal">50</strong></div>
         <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">30 s</strong></div>
       </div>
+      <div id="lobbyStatus" class="lobby-status"></div>
 
-      <div class="picker-wrap" style="margin-top:8px;">
+      <div class="picker-wrap">
         <div id="pickerGrid" class="picker-grid"></div>
         <div class="action-strip">
           <button type="button" class="strip-btn btn-lock" id="lockCardBtn">ያዝ</button>
@@ -468,6 +477,26 @@
       return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
     }
 
+    function totalBalance() {
+      return Number(state.mainWallet || 0) + Number(state.playWallet || 0);
+    }
+
+    function hasBalanceForStake() {
+      return state.stake <= 0 || totalBalance() >= state.stake;
+    }
+
+    function setLobbyStatus(msg) {
+      const el = document.getElementById("lobbyStatus");
+      if (el) el.textContent = msg || "";
+    }
+
+    function promptDeposit(msg) {
+      setLobbyStatus(msg);
+      document.getElementById("depTgId").value = state.userId;
+      document.getElementById("depAmount").value = state.stake;
+      document.getElementById("depositModal").classList.add("show");
+    }
+
     function activeCartel() {
       if (state.selectedCartel !== null) return state.selectedCartel;
       const firstLocked = state.lockedCartels.values().next().value;
@@ -475,7 +504,7 @@
     }
 
     function canStartRound() {
-      return Math.max(state.takenCartels.size, state.lockedCartels.size) >= MIN_PLAYERS_TO_START;
+      return hasBalanceForStake() && Math.max(state.takenCartels.size, state.lockedCartels.size) >= MIN_PLAYERS_TO_START;
     }
 
     async function rpcCall(fnName, body) {
@@ -512,6 +541,9 @@
           state.mainWallet = Number(rows[0].main_balance || 0);
           state.playWallet = Number(rows[0].play_balance || 0);
           renderStats();
+          if (state.view === "live" && !hasBalanceForStake() && state.lockedCartels.size === 0) {
+            enforcePaidPlay();
+          }
         }
       } catch (_) {}
     }
@@ -816,11 +848,22 @@
       if (state.drawTimer) { clearInterval(state.drawTimer); state.drawTimer = null; }
     }
 
+    function enforcePaidPlay() {
+      stopDraw();
+      switchView("lobby");
+      promptDeposit(`መጀመሪያ ብር (${state.stake} ETB) ወደ ዋሌት አስገባ — ያለ ክፍያ መጫወት አይቻልም።`);
+    }
+
     function switchView(v) {
+      if (v === "live" && state.lockedCartels.size === 0 && !hasBalanceForStake()) {
+        enforcePaidPlay();
+        return false;
+      }
       state.view = v;
       document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
       document.getElementById("liveView").classList.toggle("hidden", v !== "live");
       document.getElementById("bottomActionBtn").textContent = v === "lobby" ? "START LIVE" : "LOBBY";
+      return true;
     }
 
     function resetToLobby() {
@@ -834,6 +877,7 @@
       state.takenCartels.clear();
       state.bingoShown = false;
       state.countdown = START_COUNTDOWN;
+      setLobbyStatus("");
       document.getElementById("loadingLbl").classList.remove("hidden");
       document.getElementById("currentBall").classList.add("hidden");
       switchView("lobby");
@@ -855,15 +899,15 @@
 
     document.getElementById("lockCardBtn").addEventListener("click", async () => {
       if (state.selectedCartel === null) {
-        alert("መጀመሪያ ካርቴላ ምረጥ።");
+        setLobbyStatus("መጀመሪያ ካርቴላ ምረጥ።");
         return;
       }
       if (state.takenCartels.has(state.selectedCartel) && !state.lockedCartels.has(state.selectedCartel)) {
-        alert("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
+        setLobbyStatus("ይህ ካርቴላ በሌላ ተጫዋች ተይዟል።");
         return;
       }
-      if (hasBackend() && state.stake > 0 && (Number(state.mainWallet) + Number(state.playWallet)) < state.stake) {
-        alert("ብር አልተመደበም! መጀመሪያ Telebirr Deposit አድርገህ በአስተዳዳሪ አጽድቅ።");
+      if (!state.lockedCartels.has(state.selectedCartel) && !hasBalanceForStake()) {
+        promptDeposit(`ብር አልተመደበም (${totalBalance()}/${state.stake} ETB)! መጀመሪያ Telebirr Deposit አድርግ።`);
         return;
       }
       try {
@@ -872,7 +916,7 @@
           p_cartela_no: state.selectedCartel,
           p_telegram_id: state.userId,
         });
-        if (!state.lockedCartels.has(state.selectedCartel) && hasBackend() && state.stake > 0) {
+        if (!state.lockedCartels.has(state.selectedCartel) && state.stake > 0) {
           let rem = state.stake;
           const fromPlay = Math.min(state.playWallet, rem);
           state.playWallet -= fromPlay;
@@ -881,15 +925,17 @@
         }
         state.lockedCartels.add(state.selectedCartel);
         state.takenCartels.add(state.selectedCartel);
+        setLobbyStatus(`ካርቴላ #${state.selectedCartel} ተቆልፏል።`);
         renderAll();
         syncWallet();
       } catch (e) {
-        alert(e.message);
+        setLobbyStatus(e.message);
       }
     });
 
     document.getElementById("openDepositBtn").addEventListener("click", () => {
       document.getElementById("depTgId").value = state.userId;
+      document.getElementById("depAmount").value = state.stake;
       document.getElementById("depositModal").classList.add("show");
     });
     document.getElementById("closeDepBtn").addEventListener("click", () => document.getElementById("depositModal").classList.remove("show"));
@@ -922,9 +968,9 @@
       }
     });
 
-    document.getElementById("backToLiveBtn").addEventListener("click", () => { switchView("live"); startDraw(); });
+    document.getElementById("backToLiveBtn").addEventListener("click", () => { if (switchView("live")) startDraw(); });
     document.getElementById("bottomActionBtn").addEventListener("click", () => {
-      if (state.view === "lobby") { switchView("live"); startDraw(); }
+      if (state.view === "lobby") { if (switchView("live")) startDraw(); }
       else { stopDraw(); switchView("lobby"); }
     });
     document.getElementById("autoSwitch").addEventListener("change", (e) => {
@@ -944,10 +990,11 @@
       state.countdown -= 1;
       if (state.countdown <= 0) {
         if (canStartRound()) {
-          switchView("live");
-          startDraw();
+          setLobbyStatus("");
+          if (switchView("live")) startDraw();
         } else {
           state.countdown = START_COUNTDOWN;
+          setLobbyStatus(`ብር (${state.stake} ETB) ሳይጨመር ጨዋታ አይጀምርም — ቆጠራው እንደገና ተጀምሯል።`);
         }
       }
       document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
