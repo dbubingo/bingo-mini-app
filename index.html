@@ -814,7 +814,9 @@
 
     function markCalledNumberOnCartels(n) {
       const target = Number(n);
-      const targets = new Set(state.lockedCartels);
+      const targets = state.lockedCartels.size > 0
+        ? new Set(state.lockedCartels)
+        : new Set([activeCartel()]);
       for (const cartelNo of targets) {
         const grid = getCartelGrid(cartelNo);
         const marks = getMarks(cartelNo);
