@@ -614,10 +614,14 @@
           switchView("live");
           startDraw();
         } else if (data.status === "waiting" && Number(data.players ?? 0) === 0 && state.view === "lobby") {
-          setLobbyStatus("ተጫዋች ስለሌለ በዝምታ ቀጣዩን 25s ይጠብቃል።");
+          state.countdown = START_COUNTDOWN;
+          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+          setLobbyStatus("ተጫዋች ስለሌለ 25s እንደገና ይቆጥራል።");
         }
       } catch (e) {
         if (state.view === "lobby") {
+          state.countdown = START_COUNTDOWN;
+          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
           setLobbyStatus(`RPC ችግር: ${e.message || "auto_start_round_if_due"}`);
         }
       } finally {
@@ -752,15 +756,8 @@
         }
         btn.addEventListener("click", () => {
           if (isTakenByOther) return;
-          if (state.lockedCartels.has(i)) {
-            state.selectedCartel = i;
-            renderAll();
-            return;
-          }
-          if (state.lockedCartels.size === 0) {
-            state.selectedCartel = i;
-            renderAll();
-          }
+          state.selectedCartel = i;
+          renderAll();
         });
         el.appendChild(btn);
       }
@@ -1084,11 +1081,9 @@
       if (state.view !== "lobby") return;
       state.countdown = state.countdown - 1;
       if (state.countdown <= 0) {
+        state.countdown = START_COUNTDOWN;
         if (hasBackend()) {
-          state.countdown = 0;
           syncAutoStartRound();
-        } else {
-          state.countdown = START_COUNTDOWN;
         }
       }
       document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
