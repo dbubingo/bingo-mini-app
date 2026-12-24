@@ -356,6 +356,7 @@
       width: 100%; max-width: 390px; background: #231a42;
       border: 1.5px solid var(--gold); border-radius: 20px;
       padding: 18px 14px; text-align: center;
+      max-height: 92dvh; overflow-y: auto;
     }
     .winners-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 12px; }
     .winner-pill {
@@ -364,7 +365,26 @@
     }
     .winner-pill strong { display: block; font-size: 12px; }
     .winner-pill span { color: var(--gold); font-weight: 800; }
-    .progress-track { width: 100%; height: 7px; background: #140f26; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .receipt-box {
+      margin-top: 10px;
+      background: #140f26;
+      border: 1px dashed var(--gold);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #f8fafc;
+      white-space: pre-wrap;
+    }
+    .receipt-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .progress-track { width: 100%; height: 7px; background: #140f26; border-radius: 999px; overflow: hidden; margin-top: 10px; }
     .progress-fill { height: 100%; width: 100%; background: var(--orange); transition: width 1s linear; }
 
     input {
@@ -521,7 +541,15 @@
         </div>
         <div id="winCartelGrid" class="c-grid"></div>
       </div>
-      <div id="nextRoundLbl" style="font-size:11px;font-weight:800;color:var(--muted);margin-top:12px;">STARTING IN 5S</div>
+
+      <div id="receiptBox" class="receipt-box"></div>
+      <div class="receipt-actions">
+        <button type="button" class="strip-btn btn-dep" id="copyReceiptBtn">Copy Receipt</button>
+        <button type="button" class="strip-btn btn-lock" id="downloadReceiptBtn">Download TXT</button>
+      </div>
+      <div id="receiptStatus" style="font-size:11px;color:var(--gold);font-weight:800;margin-top:5px;"></div>
+
+      <div id="nextRoundLbl" style="font-size:11px;font-weight:800;color:var(--muted);margin-top:10px;">STARTING IN 5S</div>
       <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
     </div>
   </div>
@@ -565,6 +593,7 @@
       roundTimer: null,
       bingoShown: false,
       bingoClaimInFlight: false,
+      lastReceiptText: "",
       winningCells: new Set(),
       serverRoundStatus: "waiting",
       autoStartInFlight: false,
@@ -865,6 +894,29 @@
       return lines.find((line) => line.every(([r, c]) => ok(r, c))) || null;
     }
 
+    function buildBingoReceipt({ winningCartel, winners, totalCartels, grossPool, commission, derash }) {
+      const now = new Date().toLocaleString("en-GB", { hour12: false });
+      const receiptNo = `RCP-${state.roundId}-${winningCartel}-${Date.now().toString().slice(-4)}`;
+      const myCartels = Array.from(state.lockedCartels).sort((a, b) => a - b).join(", ") || String(winningCartel);
+      const winnersLine = winners.map((w) => `${w.name} (${w.id})`).join(", ");
+      return [
+        "=== DIL BINGO RECEIPT ===",
+        `Receipt No : ${receiptNo}`,
+        `Date/Time  : ${now}`,
+        `Game ID    : ${state.roundId}`,
+        `Player TG  : ${state.userId}`,
+        `My Cartels : #${myCartels}`,
+        `Win Cartel : #${winningCartel}`,
+        `Winners    : ${winnersLine}`,
+        `Cartels    : ${totalCartels} x ${state.stake} ETB`,
+        `Gross Pool : ${grossPool.toFixed(2)} ETB`,
+        `Fee (15%)  : ${commission.toFixed(2)} ETB`,
+        `Derash     : ${derash.toFixed(2)} ETB`,
+        `Called     : ${state.called.length} balls`,
+        "========================="
+      ].join("\n");
+    }
+
     function renderCartelTabs(containerId) {
       const wrap = document.getElementById(containerId);
       if (!wrap) return;
@@ -1093,8 +1145,10 @@
         stopDraw();
 
         const totalCartels = Math.max(1, state.takenCartels.size, state.lockedCartels.size);
-        const fallbackDerash = Number((totalCartels * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
-        let winners = [{ name: `Player ${state.userId}`, id: `CARTELA #${winningCartel} (${hasBackend() ? 0 : fallbackDerash} ETB)` }];
+        const grossPool = totalCartels * state.stake;
+        const commission = Number((grossPool * COMMISSION_RATE).toFixed(2));
+        const derash = Number((grossPool - commission).toFixed(2));
+        let winners = [{ name: `Player ${state.userId}`, id: `CARTELA #${winningCartel} (${hasBackend() ? 0 : derash} ETB)` }];
 
         if (hasBackend()) {
           try {
@@ -1125,6 +1179,12 @@
         ).join("");
         document.getElementById("winCartelLabel").textContent = `1 LINE BINGO — ${firstWinner.name} · CARTELA #${winningCartel}`;
         renderCartelInto("winCartelGrid", winningCartel, false, true);
+
+        const receiptText = buildBingoReceipt({ winningCartel, winners, totalCartels, grossPool, commission, derash });
+        state.lastReceiptText = receiptText;
+        document.getElementById("receiptBox").textContent = receiptText;
+        document.getElementById("receiptStatus").textContent = "";
+
         document.getElementById("bingoModal").classList.add("show");
         speak(`Bingo! Winner ${firstWinner.name}, Cartela ${winningCartel}`);
 
@@ -1241,6 +1301,30 @@
       renderCartelInto("lobbyCartelGrid", cur, false, false);
       renderCartelInto("liveCartelGrid", cur, true, true);
     }
+
+    document.getElementById("copyReceiptBtn").addEventListener("click", async () => {
+      const txt = state.lastReceiptText || document.getElementById("receiptBox").textContent || "";
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        document.getElementById("receiptStatus").textContent = "ደረሰኝ ተቀድቷል።";
+      } catch (_) {
+        document.getElementById("receiptStatus").textContent = "መቅዳት አልተቻለም — በእጅ ይቅዱ።";
+      }
+    });
+
+    document.getElementById("downloadReceiptBtn").addEventListener("click", () => {
+      const txt = state.lastReceiptText || document.getElementById("receiptBox").textContent || "";
+      if (!txt) return;
+      const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bingo-receipt-${state.roundId}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      document.getElementById("receiptStatus").textContent = "ደረሰኝ ወርዷል።";
+    });
 
     document.getElementById("lockCardBtn").addEventListener("click", () => {
       if (state.view === "live" || state.roundLocked) { setLobbyStatus("ዙሩ LIVE ስለሆነ ካርቴላ መቀየር አይቻልም።"); return; }
