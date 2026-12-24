@@ -1081,11 +1081,15 @@
       if (state.view !== "lobby") return;
       state.countdown = state.countdown - 1;
       if (state.countdown <= 0) {
-        state.countdown = START_COUNTDOWN;
-        if (hasBackend()) {
-          syncAutoStartRound();
-        }
-      }
+  state.countdown = 0;
+  if (typeof syncAutoStartRound === "function") syncAutoStartRound();
+  setTimeout(() => {
+    if (state.view === "lobby") {
+      switchView("live");
+      if (typeof startDraw === "function") startDraw();
+    }
+  }, 1200);
+   }
       document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
     }, 1000);
 
