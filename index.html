@@ -388,7 +388,7 @@
         <div class="wallet-box"><small>MAIN WALLET</small><strong id="mainWallet">0</strong></div>
         <div class="wallet-box"><small>PLAY WALLET</small><strong id="playWallet">0</strong></div>
         <div class="wallet-box"><small>STAKE</small><strong id="stakeVal">50</strong></div>
-        <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">25 s</strong></div>
+        <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">30 s</strong></div>
       </div>
       <div id="lobbyStatus" class="lobby-status"></div>
 
@@ -529,7 +529,7 @@
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxdHF3ZmRtemJ1ZWFkaXRpdm14Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MzIwNDcsImV4cCI6MjExMzUwODA0N30.dGGeRmRj5V5dhb61k-PNVZGSLRXOm1qMP1kwdvwJbf0";
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/smart-service` : "";
     const COMMISSION_RATE = 0.15;
-    const START_COUNTDOWN = 25;
+    const START_COUNTDOWN = 30;
     const CARTEL_COUNT = 200;
     const MIN_CARTELS_PER_PLAYER = 1;
     const MAX_CARTELS_PER_PLAYER = CARTEL_COUNT;
@@ -702,12 +702,12 @@
         } else if (data.status === "waiting" && Number(data.players ?? 0) === 0 && state.view === "lobby") {
           state.countdown = START_COUNTDOWN;
           document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-          setLobbyStatus("ተጫዋች ስለሌለ 25s እንደገና ይቆጥራል።");
+          setLobbyStatus("ተጫዋች ስለሌለ 30s እንደገና ይቆጥራል።");
         }
       } catch (e) {
         if (state.view === "lobby") {
-          state.countdown = 0;
-          document.getElementById("lobbyTimer").textContent = "WAITING";
+          state.countdown = START_COUNTDOWN;
+          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
           setLobbyStatus("ካርቴላ መርጠህ ጨርስና ← Live View ተጫን።");
         }
       } finally {
@@ -947,7 +947,7 @@
       renderCartelTabs("liveCartelTabs");
       document.getElementById("lobbyCartelLbl").textContent = `CARTELA # ${cur}`;
       document.getElementById("liveCartelLbl").textContent = `CARTELA # ${cur}`;
-      document.getElementById("lobbyTimer").textContent = state.countdown > 0 ? `${state.countdown} s` : "WAITING";
+      document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
     }
 
     function renderCartelInto(containerId, num, interactive, highlightWin = false) {
@@ -1278,7 +1278,8 @@
           syncAutoStartRound();
         }
       } else {
-        document.getElementById("lobbyTimer").textContent = "WAITING";
+        state.countdown = START_COUNTDOWN;
+        document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
       }
     }, 1000);
 
