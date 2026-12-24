@@ -752,7 +752,7 @@
       setLobbyStatus(
         reason === "hold_expired"
           ? `የ15s hold ስላለቀ ካርቴላ #${cartelNo} ተለቋል (ሌላ መውሰድ ይችላል)።`
-          : `ካርቴላ #${cartelNo} ተለቋል፤ ብር ተመልሷል — ሌላ መምረጥ ትችላለህ።`
+          : `ካርቴላ #${cartelNo} ተሰርዟል፤ ብር ተመልሷል — ሌላ መምረጥ ትችላለህ።`
       );
       renderAll();
       return true;
@@ -956,7 +956,7 @@
       if (state.lockInFlight || cartelNo === null) return;
       if (state.lockedCartels.has(cartelNo)) {
         state.selectedCartel = cartelNo;
-        setLobbyStatus(`ካርቴላ #${cartelNo} ተይዟል (${HOLD_SECONDS}s hold) — መልቀቅ ወይም መቀየር ትችላለህ።`);
+        setLobbyStatus(`ካርቴላ #${cartelNo} ተይዟል (${HOLD_SECONDS}s hold) — ለመሰረዝ እንደገና ንካ።`);
         renderAll();
         return;
       }
@@ -1035,9 +1035,13 @@
         btn.addEventListener("click", () => {
           if (isTakenByOther) return;
           if (isMine) {
-            state.selectedCartel = i;
-            setLobbyStatus(`ካርቴላ #${i} ተመርጧል — ለመልቀቅ RELEASE ተጫን።`);
-            renderAll();
+            if (state.serverRoundStatus === "live") {
+              state.selectedCartel = i;
+              setLobbyStatus("ዙሩ LIVE ስለሆነ ካርቴላ መሰረዝ አይቻልም።");
+              renderAll();
+              return;
+            }
+            releaseCartelByNumber(i, "manual");
             return;
           }
           lockCartelByNumber(i);
@@ -1153,6 +1157,7 @@
 
       state.selectedCartel = winningCartel;
       state.bingoShown = true;
+      state.winningCells = new Set(winLine.map(([r, c]) => `${r},${c}`));
       stopDraw();
 
       const players = Math.max(1, state.takenCartels.size, state.lockedCartels.size);
