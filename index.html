@@ -177,7 +177,6 @@
       cursor: pointer;
     }
     .c-cell.free, .c-cell.marked { background: var(--ok); color: #fff; }
-    .c-cell.hint { outline: 2.5px solid var(--gold); }
     .c-cell.win-line {
       background: var(--gold);
       color: #151029;
@@ -482,6 +481,7 @@
     const COMMISSION_RATE = 0.15;
     const START_COUNTDOWN = 25;
     const MIN_PLAYERS_TO_START = 1;
+    const CARTEL_COUNT = 200;
     const DB_ROUND_UUID = "11111111-1111-1111-1111-111111111111";
 
     const tg = window.Telegram && window.Telegram.WebApp;
@@ -599,13 +599,7 @@
     }
 
     async function syncAutoStartRound() {
-      if (!hasBackend()) {
-        if (state.view === "lobby") {
-          setLobbyStatus("የSupabase anon JWT key አልተዋቀረም (HTTP 401 መከላከያ)");
-        }
-        return;
-      }
-      if (state.autoStartInFlight) return;
+      if (!hasBackend() || state.autoStartInFlight) return;
       state.autoStartInFlight = true;
       try {
         const data = await rpcCall("auto_start_round_if_due", { p_round_id: DB_ROUND_UUID });
@@ -713,19 +707,6 @@
       return state.marks.get(num);
     }
 
-    function autoMarkCalled(num) {
-      if (num === null || !state.lockedCartels.has(num)) return;
-      const grid = getCartelGrid(num);
-      const marks = getMarks(num);
-      const calledSet = new Set(state.called);
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 5; c++) {
-          if (r === 2 && c === 2) { marks[r][c] = true; continue; }
-          if (calledSet.has(grid[r][c])) marks[r][c] = true;
-        }
-      }
-    }
-
     function flattenMarks25(num) {
       const m = getMarks(num);
       const out = [];
@@ -753,7 +734,7 @@
     function renderPicker() {
       const el = document.getElementById("pickerGrid");
       el.innerHTML = "";
-      for (let i = 1; i <= 88; i++) {
+      for (let i = 1; i <= CARTEL_COUNT; i++) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "pick-cell";
@@ -795,8 +776,6 @@
       el.innerHTML = "";
       const grid = getCartelGrid(num);
       const marks = getMarks(num);
-      const calledSet = new Set(state.called);
-      const ownsCartel = state.lockedCartels.has(num);
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
           const val = grid[r][c];
@@ -807,14 +786,9 @@
           btn.textContent = isFree ? "★" : val;
           if (highlightWin && state.winningCells.has(`${r},${c}`)) btn.classList.add("win-line");
           else if (isFree) btn.classList.add("free");
-          else if (ownsCartel && marks[r][c]) btn.classList.add("marked");
-          if (!isFree && calledSet.has(val)) btn.classList.add("hint");
+          else if (marks[r][c]) btn.classList.add("marked");
           if (interactive && !isFree) {
             btn.addEventListener("click", () => {
-              if (!ownsCartel || isSpectatorOnly()) {
-                promptDeposit("መጀመሪያ ካርቴላ ያዝ ወይም ብር አስገባ — ያልተያዘ ካርቴላ ማመልከት አይቻልም።");
-                return;
-              }
               marks[r][c] = !marks[r][c];
               renderCartelInto("liveCartelGrid", num, true, true);
             });
@@ -865,7 +839,10 @@
     }
 
     async function verifyAndClaimBingo() {
-      if (isSpectatorOnly()) return;
+      if (isSpectatorOnly()) {
+        promptDeposit("መጀመሪያ ብር አስገባ — BINGO ለመጠየቅ ክፍያ ያስፈልጋል።");
+        return;
+      }
       const cur = activeCartel();
       if (state.bingoShown || cur === null || !state.lockedCartels.has(cur)) {
         setLobbyStatus("መጀመሪያ የራስህን ካርቴላ ያዝ።");
@@ -948,7 +925,6 @@
       speak(label);
       renderMaster();
       const cur = activeCartel();
-      autoMarkCalled(cur);
       renderStats();
       renderCartelInto("liveCartelGrid", cur, true, true);
     }
@@ -997,7 +973,6 @@
       renderPicker();
       updateSpectatorUI();
       const cur = activeCartel();
-      autoMarkCalled(cur);
       renderStats();
       renderMaster();
       renderCartelInto("lobbyCartelGrid", cur, false, false);
@@ -1107,11 +1082,16 @@
 
     setInterval(() => {
       if (state.view !== "lobby") return;
-      state.countdown = Math.max(0, state.countdown - 1);
+      state.countdown = state.countdown - 1;
       if (state.countdown <= 0) {
-        syncAutoStartRound();
+        if (hasBackend()) {
+          state.countdown = 0;
+          syncAutoStartRound();
+        } else {
+          state.countdown = START_COUNTDOWN;
+        }
       }
-      document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+      document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
     }, 1000);
 
     setInterval(() => {
