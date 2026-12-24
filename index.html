@@ -546,6 +546,7 @@
       roundId: "DBU101",
       userId: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id)) || "6049285752",
       view: "lobby",
+      roundLocked: false,
       stake: 10,
       mainWallet: 0,
       playWallet: 0,
@@ -625,7 +626,7 @@
       const lockBtn = document.getElementById("lockCardBtn");
       if (lockBtn) lockBtn.textContent = isSpectatorOnly() ? "Deposit" : `ተይዟል (${state.lockedCartels.size})`;
       const releaseBtn = document.getElementById("releaseCardBtn");
-      if (releaseBtn) releaseBtn.disabled = state.view === "live" || state.lockedCartels.size === 0;
+      if (releaseBtn) releaseBtn.disabled = state.view === "live" || state.roundLocked || state.lockedCartels.size === 0;
       const claimBtn = document.getElementById("claimBingoBtn");
       if (claimBtn) claimBtn.disabled = spectator;
       const autoSwitch = document.getElementById("autoSwitch");
@@ -676,7 +677,7 @@
 
     async function releaseCartelByNumber(cartelNo) {
       if (!state.lockedCartels.has(cartelNo)) return false;
-      if (state.view === "live") {
+      if (state.view === "live" || state.roundLocked) {
         setLobbyStatus("ዙሩ LIVE ስለሆነ ካርቴላ መሰረዝ አይቻልም።");
         return false;
       }
@@ -728,12 +729,12 @@
     }
 
     async function syncAutoStartRound() {
-      if (!hasBackend() || state.autoStartInFlight) return;
+      if (!hasBackend() || state.autoStartInFlight || state.roundLocked || state.view !== "lobby") return;
       state.autoStartInFlight = true;
       try {
         const data = await rpcCall("auto_start_round_if_due", { p_round_id: DB_ROUND_UUID });
         if (!data) return;
-        if (state.view === "lobby") {
+        if (state.view === "lobby" && !state.roundLocked) {
           if (data.status === "live" && state.countdown <= 0 && state.lockedCartels.size > 0) {
             state.serverRoundStatus = "live";
             enterLiveAutomatically("ዙሩ LIVE ሆኗል — በራሱ ጀምሯል።");
@@ -765,7 +766,7 @@
     }
 
     async function syncTakenCartelas() {
-      if (!hasBackend() || state.lockInFlight || state.view !== "lobby") return;
+      if (!hasBackend() || state.lockInFlight || state.roundLocked || state.view !== "lobby") return;
       try {
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/round_cartelas?round_id=eq.${encodeURIComponent(state.roundId)}&select=cartela_no,telegram_id`,
@@ -887,7 +888,7 @@
     }
 
     async function lockCartelByNumber(cartelNo) {
-      if (state.lockInFlight || cartelNo === null) return;
+      if (state.lockInFlight || state.roundLocked || state.view === "live" || cartelNo === null) return;
       if (state.lockedCartels.has(cartelNo)) {
         state.selectedCartel = cartelNo;
         setLobbyStatus(`ካርቴላ #${cartelNo} ተይዟል — ለመልቀቅ ድጋሚ ይንኩ ወይም RELEASE ይጫኑ።`);
@@ -965,6 +966,10 @@
         else if (state.selectedCartel === i) btn.classList.add("selected");
 
         btn.addEventListener("click", () => {
+          if (state.view === "live" || state.roundLocked) {
+            setLobbyStatus("ዙሩ LIVE ስለሆነ ካርቴላ መቀየር አይቻልም።");
+            return;
+          }
           if (isTakenByOther) {
             setLobbyStatus(`ካርቴላ #${i} በሌላ ተጫዋች ተይዟል — ሌላ ክፍት ቁጥር ምረጥ።`);
             return;
@@ -979,10 +984,6 @@
             state.lastMineTap = { cartelNo: i, at: now };
             setLobbyStatus(`ካርቴላ #${i} ተመርጧል — ለመልቀቅ ድጋሚ ይንኩ።`);
             renderAll();
-            return;
-          }
-          if (state.view === "live") {
-            setLobbyStatus("ዙሩ LIVE ስለሆነ አዲስ ካርቴላ መምረጥ አይቻልም።");
             return;
           }
           lockCartelByNumber(i);
@@ -1192,7 +1193,10 @@
 
     function switchView(v) {
       state.view = v;
-      if (v === "live") state.autoLiveTriggered = true;
+      if (v === "live") {
+        state.autoLiveTriggered = true;
+        state.roundLocked = true;
+      }
       document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
       document.getElementById("liveView").classList.toggle("hidden", v !== "live");
       updateSpectatorUI();
@@ -1213,6 +1217,7 @@
       state.registeredPlayers.clear();
       state.bingoShown = false;
       state.bingoClaimInFlight = false;
+      state.roundLocked = false;
       state.serverRoundStatus = "waiting";
       state.countdown = START_COUNTDOWN;
       state.autoLiveTriggered = false;
@@ -1238,12 +1243,14 @@
     }
 
     document.getElementById("lockCardBtn").addEventListener("click", () => {
+      if (state.view === "live" || state.roundLocked) { setLobbyStatus("ዙሩ LIVE ስለሆነ ካርቴላ መቀየር አይቻልም።"); return; }
       if (isSpectatorOnly()) { promptDeposit(`ገንዘብ የለህም (${totalBalance()}/${state.stake} ETB)! መጀመሪያ Telebirr Deposit አድርግ።`); return; }
       if (state.selectedCartel !== null && !state.takenCartels.has(state.selectedCartel)) lockCartelByNumber(state.selectedCartel);
       else setLobbyStatus(`ካርቴላ በቀጥታ ስትነካ በራሱ ይቆለፋል (ጠቅላላ ${state.lockedCartels.size} ካርቴላ)።`);
     });
 
     document.getElementById("releaseCardBtn").addEventListener("click", () => {
+      if (state.view === "live" || state.roundLocked) { setLobbyStatus("ዙሩ LIVE ስለሆነ ካርቴላ መሰረዝ አይቻልም።"); return; }
       const target = state.lockedCartels.has(state.selectedCartel) ? state.selectedCartel : state.lockedCartels.values().next().value;
       if (target !== undefined) releaseCartelByNumber(target);
       else setLobbyStatus("የሚለቀቅ ካርቴላ የለም።");
@@ -1301,11 +1308,25 @@
       e.target.textContent = state.voiceOn ? "🔊" : "🔇";
     });
     document.getElementById("leaveBtn").addEventListener("click", () => { if (tg) tg.close(); else resetToLobby(); });
-    document.getElementById("refreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); syncAutoStartRound(); });
-    document.getElementById("lobbyRefreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); syncAutoStartRound(); });
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      renderAll();
+      if (state.view === "lobby" && !state.roundLocked) {
+        syncTakenCartelas();
+        syncAutoStartRound();
+      }
+      syncWallet();
+    });
+    document.getElementById("lobbyRefreshBtn").addEventListener("click", () => {
+      renderAll();
+      if (state.view === "lobby" && !state.roundLocked) {
+        syncTakenCartelas();
+        syncAutoStartRound();
+      }
+      syncWallet();
+    });
 
     setInterval(() => {
-      if (state.view !== "lobby") return;
+      if (state.view !== "lobby" || state.roundLocked) return;
       if (state.countdown > 0) {
         state.countdown = state.countdown - 1;
         document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
@@ -1318,7 +1339,7 @@
     }, 1000);
 
     setInterval(() => {
-      if (state.view === "lobby" && hasBackend()) {
+      if (state.view === "lobby" && !state.roundLocked && hasBackend()) {
         syncTakenCartelas();
         syncWallet();
         syncAutoStartRound();
