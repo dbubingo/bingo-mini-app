@@ -895,12 +895,24 @@
       }
 
       state.lockInFlight = true;
+      let rpcMissing = false;
       try {
         await rpcCall("lock_cartela", {
           p_round_id: state.roundId,
           p_cartela_no: cartelNo,
           p_telegram_id: state.userId,
         });
+      } catch (e) {
+        if (String(e.message || "").includes("404")) {
+          rpcMissing = true;
+        } else {
+          setLobbyStatus(e.message);
+          state.lockInFlight = false;
+          return;
+        }
+      }
+
+      try {
         if (state.stake > 0) {
           let rem = state.stake;
           const fromPlay = Math.min(state.playWallet, rem);
@@ -914,11 +926,13 @@
         const uid = String(state.userId);
         if (!state.registeredPlayers.has(uid)) state.registeredPlayers.set(uid, new Set());
         state.registeredPlayers.get(uid).add(cartelNo);
-        setLobbyStatus(`ካርቴላ #${cartelNo} ተቆልፏል (ጠቅላላ ${state.lockedCartels.size} ካርቴላ) — መልቀቅ አይቻልም።`);
+        setLobbyStatus(
+          rpcMissing
+            ? `ካርቴላ #${cartelNo} ተቆልፏል (RPC 404 — local lock ተጠቅሟል)።`
+            : `ካርቴላ #${cartelNo} ተቆልፏል (ጠቅላላ ${state.lockedCartels.size} ካርቴላ)።`
+        );
         renderAll();
-        syncWallet();
-      } catch (e) {
-        setLobbyStatus(e.message);
+        if (!rpcMissing) syncWallet();
       } finally {
         state.lockInFlight = false;
       }
