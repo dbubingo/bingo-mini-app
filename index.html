@@ -769,7 +769,7 @@
       if (list.length === 0) {
         const pill = document.createElement("span");
         pill.className = "cartel-pill";
-        pill.textContent = `CARTEL #${activeCartel()}`;
+        pill.textContent = state.selectedCartel !== null ? `CARTEL #${state.selectedCartel}` : "NO CARTEL";
         wrap.appendChild(pill);
         return;
       }
@@ -786,6 +786,15 @@
       }
     }
 
+    function unlockCartel(cartelNo) {
+      state.lockedCartels.delete(cartelNo);
+      state.takenCartels.delete(cartelNo);
+      if (state.selectedCartel === cartelNo) {
+        const nextLocked = state.lockedCartels.values().next().value;
+        state.selectedCartel = nextLocked !== undefined ? nextLocked : null;
+      }
+    }
+
     function renderPicker() {
       const el = document.getElementById("pickerGrid");
       el.innerHTML = "";
@@ -795,7 +804,7 @@
         btn.className = "pick-cell";
         const isMine = state.lockedCartels.has(i);
         const isTakenByOther = state.takenCartels.has(i) && !isMine;
-        const isSelected = state.selectedCartel === i && !isTakenByOther;
+        const isSelected = state.selectedCartel === i && !isMine && !isTakenByOther;
 
         btn.textContent = isTakenByOther ? `🔒${i}` : isMine ? `✓${i}` : i;
         if (isMine) btn.classList.add("mine");
@@ -807,7 +816,20 @@
         }
         btn.addEventListener("click", () => {
           if (isTakenByOther) return;
+          if (isMine) {
+            unlockCartel(i);
+            setLobbyStatus(`ካርቴላ #${i} ተወግዷል።`);
+            renderAll();
+            return;
+          }
+          if (state.selectedCartel === i) {
+            state.selectedCartel = null;
+            setLobbyStatus("ምርጫ ተሰርዟል።");
+            renderAll();
+            return;
+          }
           state.selectedCartel = i;
+          setLobbyStatus(`ካርቴላ #${i} ተመርጧል — ለመቆለፍ "ያዝ" ይጫኑ።`);
           renderAll();
         });
         el.appendChild(btn);
@@ -1047,7 +1069,9 @@
         return;
       }
       if (state.lockedCartels.has(state.selectedCartel)) {
-        setLobbyStatus(`ካርቴላ #${state.selectedCartel} አስቀድመህ ይዘሃል።`);
+        unlockCartel(state.selectedCartel);
+        setLobbyStatus(`ካርቴላ #${state.selectedCartel} ተወግዷል።`);
+        renderAll();
         return;
       }
       if (state.lockedCartels.size >= MAX_CARTELS_PER_PLAYER) {
