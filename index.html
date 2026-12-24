@@ -344,7 +344,7 @@
         <div class="wallet-box"><small>MAIN WALLET</small><strong id="mainWallet">0</strong></div>
         <div class="wallet-box"><small>PLAY WALLET</small><strong id="playWallet">0</strong></div>
         <div class="wallet-box"><small>STAKE</small><strong id="stakeVal">50</strong></div>
-        <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">30 s</strong></div>
+        <div class="wallet-box"><small>STARTS IN</small><strong class="timer-val" id="lobbyTimer">25 s</strong></div>
       </div>
       <div id="lobbyStatus" class="lobby-status"></div>
 
@@ -464,14 +464,17 @@
 
   <script>
     const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
-const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
+    const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-deposit` : "";
     const COMMISSION_RATE = 0.15;
-    const START_COUNTDOWN = 30;
+    const START_COUNTDOWN = 25;
     const MIN_PLAYERS_TO_START = 1;
+    const DB_ROUND_UUID = "11111111-1111-1111-1111-111111111111";
 
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
+
+    const isAdminQuery = new URLSearchParams(location.search).get("admin") === "1";
 
     const state = {
       roundId: "DBU101",
@@ -492,7 +495,9 @@ const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
       drawTimer: null,
       roundTimer: null,
       bingoShown: false,
-      winningCells: new Set()
+      winningCells: new Set(),
+      serverRoundStatus: "waiting",
+      autoStartInFlight: false
     };
 
     function hasBackend() {
@@ -533,12 +538,25 @@ const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
       return !isSpectatorOnly() && Math.max(state.takenCartels.size, state.lockedCartels.size) >= MIN_PLAYERS_TO_START;
     }
 
+    function updateAdminButtons() {
+      const bottomBtn = document.getElementById("bottomActionBtn");
+      if (!bottomBtn) return;
+      if (state.view === "lobby") {
+        bottomBtn.textContent = "START LIVE";
+        bottomBtn.classList.toggle("hidden", !isAdminQuery);
+      } else {
+        bottomBtn.textContent = "LOBBY";
+        bottomBtn.classList.remove("hidden");
+      }
+    }
+
     function updateSpectatorUI() {
       const spectator = isSpectatorOnly();
       const banner = document.getElementById("spectatorBanner");
       if (banner) banner.classList.toggle("hidden", !spectator);
       const lockBtn = document.getElementById("lockCardBtn");
       if (lockBtn) lockBtn.textContent = spectator ? "ያዝ (ብር ያስፈልጋል)" : "ያዝ";
+      updateAdminButtons();
     }
 
     async function rpcCall(fnName, body) {
@@ -555,6 +573,30 @@ const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
       const data = await res.json();
       if (!res.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${res.status}`);
       return data;
+    }
+
+    async function syncAutoStartRound() {
+      if (!hasBackend() || state.autoStartInFlight) return;
+      state.autoStartInFlight = true;
+      try {
+        const data = await rpcCall("auto_start_round_if_due", { p_round_id: DB_ROUND_UUID });
+        if (!data) return;
+        if (typeof data.seconds_left === "number" && state.view === "lobby") {
+          state.countdown = Math.max(0, Number(data.seconds_left));
+          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+        }
+        state.serverRoundStatus = data.status || state.serverRoundStatus;
+        if (data.status === "live" && state.view === "lobby") {
+          setLobbyStatus("ዙሩ በራሱ LIVE ሆኗል!");
+          switchView("live");
+          startDraw();
+        } else if (data.status === "waiting" && Number(data.players ?? 0) === 0 && state.view === "lobby") {
+          setLobbyStatus("ተጫዋች ስለሌለ በዝምታ ቀጣዩን 25s ይጠብቃል።");
+        }
+      } catch (_) {}
+      finally {
+        state.autoStartInFlight = false;
+      }
     }
 
     async function syncWallet() {
@@ -889,7 +931,6 @@ const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
       state.view = v;
       document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
       document.getElementById("liveView").classList.toggle("hidden", v !== "live");
-      document.getElementById("bottomActionBtn").textContent = v === "lobby" ? "START LIVE" : "LOBBY";
       updateSpectatorUI();
       return true;
     }
@@ -904,6 +945,7 @@ const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
       state.lockedCartels.clear();
       state.takenCartels.clear();
       state.bingoShown = false;
+      state.serverRoundStatus = "waiting";
       state.countdown = START_COUNTDOWN;
       setLobbyStatus("");
       document.getElementById("loadingLbl").classList.remove("hidden");
@@ -1002,8 +1044,14 @@ const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
       startDraw();
     });
     document.getElementById("bottomActionBtn").addEventListener("click", () => {
-      if (state.view === "lobby") { switchView("live"); startDraw(); }
-      else { stopDraw(); switchView("lobby"); }
+      if (state.view === "lobby") {
+        if (!isAdminQuery) return;
+        switchView("live");
+        startDraw();
+      } else {
+        stopDraw();
+        switchView("lobby");
+      }
     });
     document.getElementById("autoSwitch").addEventListener("change", (e) => {
       state.autoOn = e.target.checked;
@@ -1014,39 +1062,30 @@ const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
       e.target.textContent = state.voiceOn ? "🔊" : "🔇";
     });
     document.getElementById("leaveBtn").addEventListener("click", () => { if (tg) tg.close(); else resetToLobby(); });
-    document.getElementById("refreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); });
-    document.getElementById("lobbyRefreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); });
+    document.getElementById("refreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); syncAutoStartRound(); });
+    document.getElementById("lobbyRefreshBtn").addEventListener("click", () => { renderAll(); syncTakenCartelas(); syncWallet(); syncAutoStartRound(); });
 
     setInterval(() => {
       if (state.view !== "lobby") return;
-      state.countdown -= 1;
+      state.countdown = Math.max(0, state.countdown - 1);
       if (state.countdown <= 0) {
-        if (canStartRound()) {
-          setLobbyStatus("");
-          switchView("live");
-          startDraw();
-        } else {
-          state.countdown = START_COUNTDOWN;
-          setLobbyStatus(
-            isSpectatorOnly()
-              ? "ብር ስለሌለህ ጨዋታውን ማየት ብቻ ነው የምትችለው — ለመጫወት Deposit አድርግ።"
-              : "ቆጠራው እንደገና ተጀምሯል።"
-          );
-        }
+        syncAutoStartRound();
       }
-      document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
+      document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
     }, 1000);
 
     setInterval(() => {
       if (state.view === "lobby" && hasBackend()) {
         syncTakenCartelas();
         syncWallet();
+        syncAutoStartRound();
       }
     }, 3000);
 
     renderAll();
     syncTakenCartelas();
     syncWallet();
+    syncAutoStartRound();
   </script>
 </body>
 </html>
