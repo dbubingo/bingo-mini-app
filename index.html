@@ -526,7 +526,7 @@
 
   <script>
     const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
-    const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_JWT_KEY_HERE";
+    const SUPABASE_ANON_KEY = "Sb_publishable_zOupyeYzYeutQNSI3AC11w_hClpFCrZ";
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/smart-service` : "";
     const COMMISSION_RATE = 0.15;
     const START_COUNTDOWN = 25;
@@ -570,8 +570,7 @@
       return Boolean(
         SUPABASE_URL &&
         SUPABASE_ANON_KEY &&
-        !SUPABASE_ANON_KEY.includes("PASTE_") &&
-        !SUPABASE_ANON_KEY.startsWith("Sb_publishable_")
+        !SUPABASE_ANON_KEY.includes("PASTE_")
       );
     }
 
@@ -720,7 +719,7 @@
       if (!hasBackend()) return;
       try {
         const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/wallets?telegram_id=eq.${encodeURIComponent(state.userId)}&select=main_balance,play_balance`,
+          `${SUPABASE_URL}/rest/v1/wallets?user_id=eq.${encodeURIComponent(state.userId)}&select=balance`,
           {
             headers: {
               apikey: SUPABASE_ANON_KEY,
@@ -731,8 +730,8 @@
         if (!res.ok) return;
         const rows = await res.json();
         if (rows && rows[0]) {
-          state.mainWallet = Number(rows[0].main_balance || 0);
-          state.playWallet = Number(rows[0].play_balance || 0);
+          state.mainWallet = Number(rows[0].balance || 0);
+          state.playWallet = 0;
           renderStats();
           updateSpectatorUI();
         }
