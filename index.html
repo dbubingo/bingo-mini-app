@@ -532,9 +532,9 @@
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/smart-service` : "";
     const COMMISSION_RATE = 0.15;
     const START_COUNTDOWN = 30;
-    const HOLD_SECONDS = 15;
     const CARTEL_COUNT = 200;
     const MAX_CARTELS_PER_ROUND = 20;
+    const DOUBLE_TAP_RELEASE_MS = 1200;
     const DB_ROUND_UUID = "11111111-1111-1111-1111-111111111111";
 
     const tg = window.Telegram && window.Telegram.WebApp;
@@ -552,7 +552,7 @@
       selectedCartel: null,
       lockedCartels: new Set(),
       takenCartels: new Set(),
-      holdTimers: new Map(),
+      lastMineTap: { cartelNo: null, at: 0 },
       registeredPlayers: new Map(),
       marks: new Map(),
       called: [],
@@ -673,32 +673,12 @@
       return data;
     }
 
-    function clearHoldTimer(cartelNo) {
-      const existing = state.holdTimers.get(cartelNo);
-      if (existing) { clearTimeout(existing); state.holdTimers.delete(cartelNo); }
-    }
-
-    function clearAllHoldTimers() {
-      for (const t of state.holdTimers.values()) clearTimeout(t);
-      state.holdTimers.clear();
-    }
-
-    function scheduleHoldExpiry(cartelNo) {
-      clearHoldTimer(cartelNo);
-      const timer = setTimeout(() => {
-        if (state.view === "live") return;
-        if (state.lockedCartels.has(cartelNo)) releaseCartelByNumber(cartelNo, "hold_expired");
-      }, HOLD_SECONDS * 1000);
-      state.holdTimers.set(cartelNo, timer);
-    }
-
-    async function releaseCartelByNumber(cartelNo, reason = "manual") {
+    async function releaseCartelByNumber(cartelNo) {
       if (!state.lockedCartels.has(cartelNo)) return false;
-      if (state.view === "live" && reason === "manual") {
+      if (state.view === "live") {
         setLobbyStatus("ዙሩ LIVE ስለሆነ ካርቴላ መሰረዝ አይቻልም።");
         return false;
       }
-      clearHoldTimer(cartelNo);
       try {
         await rpcCall("release_cartela", {
           p_round_id: state.roundId,
@@ -709,6 +689,7 @@
 
       state.lockedCartels.delete(cartelNo);
       state.takenCartels.delete(cartelNo);
+      if (state.lastMineTap.cartelNo === cartelNo) state.lastMineTap = { cartelNo: null, at: 0 };
       const uid = String(state.userId);
       if (state.registeredPlayers.has(uid)) {
         const set = state.registeredPlayers.get(uid);
@@ -720,11 +701,7 @@
         const nextMine = state.lockedCartels.values().next().value;
         state.selectedCartel = nextMine !== undefined ? nextMine : null;
       }
-      setLobbyStatus(
-        reason === "hold_expired"
-          ? `የ15s hold ስላለቀ ካርቴላ #${cartelNo} ተለቋል (ሌላ መውሰድ ይችላል)።`
-          : `ካርቴላ #${cartelNo} ተሰርዟል፤ ብር ተመልሷል — ሌላ መምረጥ ትችላለህ።`
-      );
+      setLobbyStatus(`ካርቴላ #${cartelNo} በmanual ተለቋል፤ ብር ተመልሷል — ሌላ መምረጥ ትችላለህ።`);
       renderAll();
       return true;
     }
@@ -737,7 +714,6 @@
         renderPicker();
         return;
       }
-      clearAllHoldTimers();
       state.autoLiveTriggered = true;
       state.serverRoundStatus = "live";
       setLobbyStatus(reasonText || "ቆጠራው አልቋል — በራሱ LIVE ገብቷል።");
@@ -788,7 +764,7 @@
     }
 
     async function syncTakenCartelas() {
-      if (!hasBackend()) return;
+      if (!hasBackend() || state.lockInFlight || state.view !== "lobby") return;
       try {
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/round_cartelas?round_id=eq.${encodeURIComponent(state.roundId)}&select=cartela_no,telegram_id`,
@@ -796,17 +772,22 @@
         );
         if (!res.ok) return;
         const rows = await res.json();
-        state.takenCartels.clear();
-        state.lockedCartels.clear();
-        state.registeredPlayers.clear();
+        if (!Array.isArray(rows) || rows.length === 0) return;
+
+        const nextTaken = new Set();
+        const nextPlayers = new Map();
+        const nextMine = new Set();
         for (const r of rows) {
           const no = Number(r.cartela_no);
           const uid = String(r.telegram_id);
-          state.takenCartels.add(no);
-          if (!state.registeredPlayers.has(uid)) state.registeredPlayers.set(uid, new Set());
-          state.registeredPlayers.get(uid).add(no);
-          if (uid === String(state.userId)) state.lockedCartels.add(no);
+          nextTaken.add(no);
+          if (!nextPlayers.has(uid)) nextPlayers.set(uid, new Set());
+          nextPlayers.get(uid).add(no);
+          if (uid === String(state.userId)) nextMine.add(no);
         }
+        state.takenCartels = nextTaken;
+        state.registeredPlayers = nextPlayers;
+        if (nextMine.size > 0) state.lockedCartels = nextMine;
         renderAll();
       } catch (_) {}
     }
@@ -908,7 +889,7 @@
       if (state.lockInFlight || cartelNo === null) return;
       if (state.lockedCartels.has(cartelNo)) {
         state.selectedCartel = cartelNo;
-        setLobbyStatus(`ካርቴላ #${cartelNo} ተይዟል (${HOLD_SECONDS}s hold) — ለመቀየር RELEASE ተጫን።`);
+        setLobbyStatus(`ካርቴላ #${cartelNo} ተይዟል — ለመልቀቅ ድጋሚ ይንኩ ወይም RELEASE ይጫኑ።`);
         renderAll();
         return;
       }
@@ -949,16 +930,16 @@
         state.selectedCartel = cartelNo;
         state.lockedCartels.add(cartelNo);
         state.takenCartels.add(cartelNo);
+        state.lastMineTap = { cartelNo, at: Date.now() };
         const uid = String(state.userId);
         if (!state.registeredPlayers.has(uid)) state.registeredPlayers.set(uid, new Set());
         state.registeredPlayers.get(uid).add(cartelNo);
-        scheduleHoldExpiry(cartelNo);
         const nextCount = state.lockedCartels.size;
         const warn = nextCount >= 5 ? ` (ጥንቃቄ: ${nextCount} ካርቴላ — ጠቅላላ ወጪ ${nextCount * state.stake} ETB)` : "";
         setLobbyStatus(
           rpcMissing
-            ? `ካርቴላ #${cartelNo} ተይዟል (${HOLD_SECONDS}s hold — local fallback)${warn}።`
-            : `ካርቴላ #${cartelNo} ተይዟል (${HOLD_SECONDS}s hold, ጠቅላላ ${nextCount})${warn}።`
+            ? `ካርቴላ #${cartelNo} ተይዟል (auto-release የለም — local fallback)${warn}።`
+            : `ካርቴላ #${cartelNo} ተይዟል (ጠቅላላ ${nextCount})${warn}።`
         );
         renderAll();
         if (!rpcMissing) syncWallet();
@@ -988,8 +969,14 @@
             return;
           }
           if (isMine) {
+            const now = Date.now();
+            if (state.lastMineTap.cartelNo === i && now - state.lastMineTap.at <= DOUBLE_TAP_RELEASE_MS) {
+              releaseCartelByNumber(i);
+              return;
+            }
             state.selectedCartel = i;
-            setLobbyStatus(`ካርቴላ #${i} የአንተ ነው — ለመቀየር RELEASE ተጫን።`);
+            state.lastMineTap = { cartelNo: i, at: now };
+            setLobbyStatus(`ካርቴላ #${i} ተመርጧል — ለመልቀቅ ድጋሚ ይንኩ።`);
             renderAll();
             return;
           }
@@ -1197,7 +1184,7 @@
 
     function switchView(v) {
       state.view = v;
-      if (v === "live") { clearAllHoldTimers(); state.autoLiveTriggered = true; }
+      if (v === "live") state.autoLiveTriggered = true;
       document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
       document.getElementById("liveView").classList.toggle("hidden", v !== "live");
       updateSpectatorUI();
@@ -1207,7 +1194,6 @@
 
     function resetToLobby() {
       stopDraw();
-      clearAllHoldTimers();
       state.called = [];
       state.current = null;
       state.marks.clear();
@@ -1215,6 +1201,7 @@
       state.selectedCartel = null;
       state.lockedCartels.clear();
       state.takenCartels.clear();
+      state.lastMineTap = { cartelNo: null, at: 0 };
       state.registeredPlayers.clear();
       state.bingoShown = false;
       state.serverRoundStatus = "waiting";
@@ -1249,7 +1236,7 @@
 
     document.getElementById("releaseCardBtn").addEventListener("click", () => {
       const target = state.lockedCartels.has(state.selectedCartel) ? state.selectedCartel : state.lockedCartels.values().next().value;
-      if (target !== undefined) releaseCartelByNumber(target, "manual");
+      if (target !== undefined) releaseCartelByNumber(target);
       else setLobbyStatus("የሚለቀቅ ካርቴላ የለም።");
     });
 
