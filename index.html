@@ -706,9 +706,9 @@
         }
       } catch (e) {
         if (state.view === "lobby") {
-          state.countdown = START_COUNTDOWN;
-          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-          setLobbyStatus(`RPC ችግር: ${e.message || "auto_start_round_if_due"}`);
+          state.countdown = 0;
+          document.getElementById("lobbyTimer").textContent = "WAITING";
+          setLobbyStatus("ካርቴላ መርጠህ ጨርስና ← Live View ተጫን።");
         }
       } finally {
         state.autoStartInFlight = false;
@@ -947,7 +947,7 @@
       renderCartelTabs("liveCartelTabs");
       document.getElementById("lobbyCartelLbl").textContent = `CARTELA # ${cur}`;
       document.getElementById("liveCartelLbl").textContent = `CARTELA # ${cur}`;
-      document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
+      document.getElementById("lobbyTimer").textContent = state.countdown > 0 ? `${state.countdown} s` : "WAITING";
     }
 
     function renderCartelInto(containerId, num, interactive, highlightWin = false) {
@@ -1271,18 +1271,15 @@
 
     setInterval(() => {
       if (state.view !== "lobby") return;
-      state.countdown = state.countdown - 1;
-      if (state.countdown <= 0) {
-        state.countdown = 0;
-        if (typeof syncAutoStartRound === "function") syncAutoStartRound();
-        setTimeout(() => {
-          if (state.view === "lobby") {
-            switchView("live");
-            if (!isSpectatorOnly() && typeof startDraw === "function") startDraw();
-          }
-        }, 1200);
+      if (state.countdown > 0) {
+        state.countdown = state.countdown - 1;
+        document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+        if (state.countdown === 0 && hasBackend()) {
+          syncAutoStartRound();
+        }
+      } else {
+        document.getElementById("lobbyTimer").textContent = "WAITING";
       }
-      document.getElementById("lobbyTimer").textContent = `${Math.max(0, state.countdown)} s`;
     }, 1000);
 
     setInterval(() => {
