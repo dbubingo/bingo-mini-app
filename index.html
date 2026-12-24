@@ -403,7 +403,7 @@
       <div class="picker-wrap">
         <div id="pickerGrid" class="picker-grid"></div>
         <div class="action-strip">
-          <button type="button" class="strip-btn btn-lock" id="lockCardBtn">AUTO-LOCK (1-5)</button>
+          <button type="button" class="strip-btn btn-lock" id="lockCardBtn">AUTO-LOCK</button>
           <button type="button" class="strip-btn btn-dep" id="openDepositBtn">Telebirr Deposit</button>
         </div>
         <div id="lockedTabs" class="cartel-badge-wrap"></div>
@@ -532,7 +532,7 @@
     const START_COUNTDOWN = 25;
     const CARTEL_COUNT = 200;
     const MIN_CARTELS_PER_PLAYER = 1;
-    const MAX_CARTELS_PER_PLAYER = 5;
+    const MAX_CARTELS_PER_PLAYER = CARTEL_COUNT;
     const DB_ROUND_UUID = "11111111-1111-1111-1111-111111111111";
 
     const tg = window.Telegram && window.Telegram.WebApp;
@@ -550,7 +550,7 @@
       selectedCartel: 1,
       lockedCartels: new Set(),
       takenCartels: new Set(),
-      registeredPlayers: new Map(), // telegram_id -> Set(cartela_no)
+      registeredPlayers: new Map(),
       marks: new Map(),
       called: [],
       current: null,
@@ -626,7 +626,7 @@
       if (lockBtn) {
         lockBtn.textContent = spectator
           ? "ብር ያስፈልጋል (Deposit)"
-          : `ተይዟል (${state.lockedCartels.size}/${MAX_CARTELS_PER_PLAYER})`;
+          : `ተይዟል (${state.lockedCartels.size})`;
       }
       const claimBtn = document.getElementById("claimBingoBtn");
       if (claimBtn) {
@@ -876,10 +876,6 @@
         setLobbyStatus(`ካርቴላ #${cartelNo} ተይዟል — ሌላ ሰውም ሆነ አንተ መልሰህ መውሰድ አትችልም።`);
         return;
       }
-      if (state.lockedCartels.size >= MAX_CARTELS_PER_PLAYER) {
-        setLobbyStatus(`በአንድ ዙር ከ${MIN_CARTELS_PER_PLAYER} እስከ ${MAX_CARTELS_PER_PLAYER} ካርቴላ ብቻ መያዝ ይቻላል።`);
-        return;
-      }
       if (!hasBalanceForAdditionalCartel()) {
         promptDeposit(`ገንዘብ የለህም (${totalBalance()}/${(state.lockedCartels.size + 1) * state.stake} ETB)! መጀመሪያ Telebirr Deposit አድርግ።`);
         return;
@@ -905,7 +901,7 @@
         const uid = String(state.userId);
         if (!state.registeredPlayers.has(uid)) state.registeredPlayers.set(uid, new Set());
         state.registeredPlayers.get(uid).add(cartelNo);
-        setLobbyStatus(`ካርቴላ #${cartelNo} ተቆልፏል (${state.lockedCartels.size}/${MAX_CARTELS_PER_PLAYER}) — መልቀቅ አይቻልም።`);
+        setLobbyStatus(`ካርቴላ #${cartelNo} ተቆልፏል (ጠቅላላ ${state.lockedCartels.size} ካርቴላ) — መልቀቅ አይቻልም።`);
         renderAll();
         syncWallet();
       } catch (e) {
@@ -1192,7 +1188,7 @@
       if (state.selectedCartel !== null && !state.takenCartels.has(state.selectedCartel)) {
         lockCartelByNumber(state.selectedCartel);
       } else {
-        setLobbyStatus(`ካርቴላ በቀጥታ ስትነካ በራሱ ይቆለፋል (${state.lockedCartels.size}/${MAX_CARTELS_PER_PLAYER})።`);
+        setLobbyStatus(`ካርቴላ በቀጥታ ስትነካ በራሱ ይቆለፋል (ጠቅላላ ${state.lockedCartels.size} ካርቴላ)።`);
       }
     });
 
