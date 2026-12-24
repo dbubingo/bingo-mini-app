@@ -67,6 +67,35 @@
       min-height: 18px;
       padding: 2px 6px;
     }
+    .players-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      font-size: 11px;
+    }
+    .players-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 900;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .players-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .player-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+    }
 
     .stats { display: grid; grid-template-columns: 1.35fr 0.9fr 0.65fr 0.95fr 0.7fr; gap: 6px; }
     .stat {
@@ -363,6 +392,14 @@
       </div>
       <div id="lobbyStatus" class="lobby-status"></div>
 
+      <div class="players-box">
+        <div class="players-hdr">
+          <span>የተመዘገቡ ተጫዋቾች</span>
+          <span id="registeredPlayersCount">0</span>
+        </div>
+        <div id="registeredPlayersList" class="players-list"></div>
+      </div>
+
       <div class="picker-wrap">
         <div id="pickerGrid" class="picker-grid"></div>
         <div class="action-strip">
@@ -390,7 +427,15 @@
       </div>
 
       <div id="spectatorBanner" class="spectator-banner hidden">
-        👁️ ጨዋታውን ማየት ብቻ ነው — ብር ስለሌለህ መጫወት አትችልም። ለመጫወት Telebirr Deposit አድርግ።
+        👁️ ገንዘብ ስለሌለህ መጫወት አትችልም — ማየት ብቻ ነው (BINGO &amp; Draw ተዘግቷል)። Telebirr Deposit አድርግ።
+      </div>
+
+      <div class="players-box" style="margin-top:8px;">
+        <div class="players-hdr">
+          <span>የተመዘገቡ ተጫዋቾች</span>
+          <span id="liveRegisteredPlayersCount">0</span>
+        </div>
+        <div id="liveRegisteredPlayersList" class="players-list"></div>
       </div>
 
       <div class="live-layout" style="margin-top:8px;">
@@ -485,7 +530,6 @@
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-deposit` : "";
     const COMMISSION_RATE = 0.15;
     const START_COUNTDOWN = 25;
-    const MIN_PLAYERS_TO_START = 1;
     const CARTEL_COUNT = 200;
     const MIN_CARTELS_PER_PLAYER = 1;
     const MAX_CARTELS_PER_PLAYER = 5;
@@ -506,6 +550,7 @@
       selectedCartel: 1,
       lockedCartels: new Set(),
       takenCartels: new Set(),
+      registeredPlayers: new Map(), // telegram_id -> Set(cartela_no)
       marks: new Map(),
       called: [],
       current: null,
@@ -581,7 +626,7 @@
       const lockBtn = document.getElementById("lockCardBtn");
       if (lockBtn) {
         lockBtn.textContent = spectator
-          ? "ብር ያስፈልጋል"
+          ? "ብር ያስፈልጋል (Deposit)"
           : `ተይዟል (${state.lockedCartels.size}/${MAX_CARTELS_PER_PLAYER})`;
       }
       const claimBtn = document.getElementById("claimBingoBtn");
@@ -589,7 +634,39 @@
         const ownsAny = state.lockedCartels.size > 0;
         claimBtn.disabled = spectator || !ownsAny;
       }
+      const autoSwitch = document.getElementById("autoSwitch");
+      if (autoSwitch && spectator) {
+        autoSwitch.checked = false;
+        state.autoOn = false;
+        stopDraw();
+      }
       updateAdminButtons();
+    }
+
+    function renderRegisteredPlayers() {
+      const entries = Array.from(state.registeredPlayers.entries());
+      if (entries.length === 0 && state.lockedCartels.size > 0) {
+        entries.push([String(state.userId), state.lockedCartels]);
+      }
+
+      const countText = String(entries.length);
+      const lobbyCount = document.getElementById("registeredPlayersCount");
+      const liveCount = document.getElementById("liveRegisteredPlayersCount");
+      if (lobbyCount) lobbyCount.textContent = countText;
+      if (liveCount) liveCount.textContent = countText;
+
+      const html = entries.length
+        ? entries.map(([uid, cartels]) => {
+            const list = Array.from(cartels).sort((a, b) => a - b).join(", ");
+            const tag = String(uid) === String(state.userId) ? "አንተ" : `ID ${uid}`;
+            return `<span class="player-chip">${tag}: #${list}</span>`;
+          }).join("")
+        : `<span class="player-chip">ገና የተመዘገበ ተጫዋች የለም</span>`;
+
+      const lobbyList = document.getElementById("registeredPlayersList");
+      const liveList = document.getElementById("liveRegisteredPlayersList");
+      if (lobbyList) lobbyList.innerHTML = html;
+      if (liveList) liveList.innerHTML = html;
     }
 
     async function rpcCall(fnName, body) {
@@ -622,7 +699,7 @@
         if (data.status === "live" && state.view === "lobby") {
           setLobbyStatus("ዙሩ በራሱ LIVE ሆኗል!");
           switchView("live");
-          startDraw();
+          if (!isSpectatorOnly()) startDraw();
         } else if (data.status === "waiting" && Number(data.players ?? 0) === 0 && state.view === "lobby") {
           state.countdown = START_COUNTDOWN;
           document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
@@ -678,10 +755,14 @@
         const rows = await res.json();
         state.takenCartels.clear();
         state.lockedCartels.clear();
+        state.registeredPlayers.clear();
         for (const r of rows) {
           const no = Number(r.cartela_no);
+          const uid = String(r.telegram_id);
           state.takenCartels.add(no);
-          if (String(r.telegram_id) === String(state.userId)) state.lockedCartels.add(no);
+          if (!state.registeredPlayers.has(uid)) state.registeredPlayers.set(uid, new Set());
+          state.registeredPlayers.get(uid).add(no);
+          if (uid === String(state.userId)) state.lockedCartels.add(no);
         }
         renderAll();
       } catch (_) {}
@@ -724,16 +805,12 @@
     function markCalledNumberOnCartels(n) {
       const target = Number(n);
       const targets = new Set(state.lockedCartels);
-      if (targets.size === 0) targets.add(activeCartel());
-
       for (const cartelNo of targets) {
         const grid = getCartelGrid(cartelNo);
         const marks = getMarks(cartelNo);
         for (let r = 0; r < 5; r++) {
           for (let c = 0; c < 5; c++) {
-            if (Number(grid[r][c]) === target) {
-              marks[r][c] = true;
-            }
+            if (Number(grid[r][c]) === target) marks[r][c] = true;
           }
         }
       }
@@ -805,7 +882,7 @@
         return;
       }
       if (!hasBalanceForAdditionalCartel()) {
-        promptDeposit(`ለተጨማሪ ካርቴላ ብር አልበቃም (${totalBalance()}/${(state.lockedCartels.size + 1) * state.stake} ETB)! Telebirr Deposit አድርግ።`);
+        promptDeposit(`ገንዘብ የለህም (${totalBalance()}/${(state.lockedCartels.size + 1) * state.stake} ETB)! መጀመሪያ Telebirr Deposit አድርግ።`);
         return;
       }
 
@@ -826,6 +903,9 @@
         state.selectedCartel = cartelNo;
         state.lockedCartels.add(cartelNo);
         state.takenCartels.add(cartelNo);
+        const uid = String(state.userId);
+        if (!state.registeredPlayers.has(uid)) state.registeredPlayers.set(uid, new Set());
+        state.registeredPlayers.get(uid).add(cartelNo);
         setLobbyStatus(`ካርቴላ #${cartelNo} ተቆልፏል (${state.lockedCartels.size}/${MAX_CARTELS_PER_PLAYER}) — መልቀቅ አይቻልም።`);
         renderAll();
         syncWallet();
@@ -893,6 +973,10 @@
           else if (marks[r][c]) btn.classList.add("marked");
           if (interactive && !isFree) {
             btn.addEventListener("click", () => {
+              if (isSpectatorOnly()) {
+                promptDeposit("ገንዘብ የለህም — ለመጫወት Deposit አድርግ።");
+                return;
+              }
               marks[r][c] = !marks[r][c];
               renderCartelInto("liveCartelGrid", num, true, true);
             });
@@ -920,8 +1004,9 @@
     }
 
     function renderStats() {
-      const players = Math.max(state.takenCartels.size, state.lockedCartels.size, 1);
-      const derash = Number((players * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
+      const players = Math.max(state.registeredPlayers.size, state.lockedCartels.size > 0 ? 1 : 0);
+      const totalCartels = Math.max(state.takenCartels.size, state.lockedCartels.size, players);
+      const derash = Number((totalCartels * state.stake * (1 - COMMISSION_RATE)).toFixed(2));
       document.getElementById("mainWallet").textContent = state.mainWallet;
       document.getElementById("playWallet").textContent = state.playWallet;
       document.getElementById("gameId").textContent = state.roundId;
@@ -944,11 +1029,11 @@
 
     async function verifyAndClaimBingo() {
       if (isSpectatorOnly()) {
-        promptDeposit("መጀመሪያ ብር አስገባ — BINGO ለመጠየቅ ክፍያ ያስፈልጋል።");
+        promptDeposit("ገንዘብ የለህም — BINGO ለመጠየቅ ክፍያ ያስፈልጋል።");
         return;
       }
       if (state.bingoShown || state.lockedCartels.size === 0) {
-        setLobbyStatus("መጀመሪያ የራስህን ካርቴላ ያዝ።");
+        setLobbyStatus("መጀመሪያ ብር አስገብተህ ካርቴላ ያዝ።");
         return;
       }
 
@@ -1028,6 +1113,7 @@
     }
 
     function drawBall() {
+      if (isSpectatorOnly()) { stopDraw(); return; }
       if (state.called.length >= 75 || state.bingoShown) { stopDraw(); return; }
       let n;
       do { n = Math.floor(Math.random() * 75) + 1; } while (state.called.includes(n));
@@ -1048,7 +1134,7 @@
 
     function startDraw() {
       stopDraw();
-      if (!state.autoOn || state.bingoShown) return;
+      if (isSpectatorOnly() || !state.autoOn || state.bingoShown) return;
       drawBall();
       state.drawTimer = setInterval(drawBall, 2800);
     }
@@ -1062,6 +1148,7 @@
       document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
       document.getElementById("liveView").classList.toggle("hidden", v !== "live");
       updateSpectatorUI();
+      renderRegisteredPlayers();
       return true;
     }
 
@@ -1074,6 +1161,7 @@
       state.selectedCartel = 1;
       state.lockedCartels.clear();
       state.takenCartels.clear();
+      state.registeredPlayers.clear();
       state.bingoShown = false;
       state.serverRoundStatus = "waiting";
       state.countdown = START_COUNTDOWN;
@@ -1089,6 +1177,7 @@
     function renderAll() {
       renderPicker();
       updateSpectatorUI();
+      renderRegisteredPlayers();
       const cur = activeCartel();
       renderStats();
       renderMaster();
@@ -1097,6 +1186,10 @@
     }
 
     document.getElementById("lockCardBtn").addEventListener("click", () => {
+      if (isSpectatorOnly()) {
+        promptDeposit(`ገንዘብ የለህም (${totalBalance()}/${state.stake} ETB)! መጀመሪያ Telebirr Deposit አድርግ።`);
+        return;
+      }
       if (state.selectedCartel !== null && !state.takenCartels.has(state.selectedCartel)) {
         lockCartelByNumber(state.selectedCartel);
       } else {
@@ -1145,19 +1238,25 @@
 
     document.getElementById("backToLiveBtn").addEventListener("click", () => {
       switchView("live");
-      startDraw();
+      if (!isSpectatorOnly()) startDraw();
     });
     document.getElementById("bottomActionBtn").addEventListener("click", () => {
       if (state.view === "lobby") {
         if (!isAdminQuery) return;
         switchView("live");
-        startDraw();
+        if (!isSpectatorOnly()) startDraw();
       } else {
         stopDraw();
         switchView("lobby");
       }
     });
     document.getElementById("autoSwitch").addEventListener("change", (e) => {
+      if (isSpectatorOnly()) {
+        e.target.checked = false;
+        state.autoOn = false;
+        promptDeposit("ገንዘብ የለህም — ለመጫወት Deposit አድርግ።");
+        return;
+      }
       state.autoOn = e.target.checked;
       if (state.autoOn) startDraw(); else stopDraw();
     });
@@ -1178,7 +1277,7 @@
         setTimeout(() => {
           if (state.view === "lobby") {
             switchView("live");
-            if (typeof startDraw === "function") startDraw();
+            if (!isSpectatorOnly() && typeof startDraw === "function") startDraw();
           }
         }, 1200);
       }
