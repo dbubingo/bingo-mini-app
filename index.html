@@ -571,7 +571,7 @@
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${res.status}`);
+      if (!res.ok || data?.ok === false) throw new Error(data?.error || data?.reason || `HTTP ${res.status}`);
       return data;
     }
 
@@ -593,8 +593,11 @@
         } else if (data.status === "waiting" && Number(data.players ?? 0) === 0 && state.view === "lobby") {
           setLobbyStatus("ተጫዋች ስለሌለ በዝምታ ቀጣዩን 25s ይጠብቃል።");
         }
-      } catch (_) {}
-      finally {
+      } catch (e) {
+        if (state.view === "lobby") {
+          setLobbyStatus(`RPC ችግር: ${e.message || "auto_start_round_if_due"}`);
+        }
+      } finally {
         state.autoStartInFlight = false;
       }
     }
