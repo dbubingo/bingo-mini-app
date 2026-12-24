@@ -156,17 +156,18 @@
       transform: scale(1.03);
     }
 
-    .action-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .action-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
     .strip-btn {
       border: 0;
       border-radius: 10px;
-      padding: 11px;
-      font-size: 13px;
+      padding: 11px 6px;
+      font-size: 12px;
       font-weight: 900;
       color: #fff;
       cursor: pointer;
     }
     .btn-lock { background: var(--ok); }
+    .btn-release { background: var(--danger); }
     .btn-dep { background: var(--btn); }
 
     .cartel-badge-wrap { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
@@ -404,6 +405,7 @@
         <div id="pickerGrid" class="picker-grid"></div>
         <div class="action-strip">
           <button type="button" class="strip-btn btn-lock" id="lockCardBtn">AUTO-LOCK</button>
+          <button type="button" class="strip-btn btn-release" id="releaseCardBtn">RELEASE</button>
           <button type="button" class="strip-btn btn-dep" id="openDepositBtn">Telebirr Deposit</button>
         </div>
         <div id="lockedTabs" class="cartel-badge-wrap"></div>
@@ -530,6 +532,7 @@
     const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/smart-service` : "";
     const COMMISSION_RATE = 0.15;
     const START_COUNTDOWN = 30;
+    const HOLD_SECONDS = 15;
     const CARTEL_COUNT = 200;
     const MIN_CARTELS_PER_PLAYER = 1;
     const MAX_CARTELS_PER_PLAYER = CARTEL_COUNT;
@@ -550,6 +553,7 @@
       selectedCartel: 1,
       lockedCartels: new Set(),
       takenCartels: new Set(),
+      holdTimers: new Map(),
       registeredPlayers: new Map(),
       marks: new Map(),
       called: [],
@@ -626,8 +630,12 @@
       const lockBtn = document.getElementById("lockCardBtn");
       if (lockBtn) {
         lockBtn.textContent = spectator
-          ? "ብር ያስፈልጋል (Deposit)"
+          ? "Deposit"
           : `ተይዟል (${state.lockedCartels.size})`;
+      }
+      const releaseBtn = document.getElementById("releaseCardBtn");
+      if (releaseBtn) {
+        releaseBtn.disabled = state.serverRoundStatus === "live" || state.lockedCartels.size === 0;
       }
       const claimBtn = document.getElementById("claimBingoBtn");
       if (claimBtn) {
@@ -685,9 +693,76 @@
       return data;
     }
 
+    function clearHoldTimer(cartelNo) {
+      const existing = state.holdTimers.get(cartelNo);
+      if (existing) {
+        clearTimeout(existing);
+        state.holdTimers.delete(cartelNo);
+      }
+    }
+
+    function clearAllHoldTimers() {
+      for (const t of state.holdTimers.values()) clearTimeout(t);
+      state.holdTimers.clear();
+    }
+
+    function scheduleHoldExpiry(cartelNo) {
+      clearHoldTimer(cartelNo);
+      const timer = setTimeout(() => {
+        if (state.serverRoundStatus === "live" || state.view !== "lobby") return;
+        if (state.lockedCartels.has(cartelNo)) {
+          releaseCartelByNumber(cartelNo, "hold_expired");
+        }
+      }, HOLD_SECONDS * 1000);
+      state.holdTimers.set(cartelNo, timer);
+    }
+
+    async function releaseCartelByNumber(cartelNo, reason = "manual") {
+      if (!state.lockedCartels.has(cartelNo)) return false;
+      if (state.serverRoundStatus === "live" && reason === "manual") {
+        setLobbyStatus("ዙሩ LIVE ስለሆነ ካርቴላ መልቀቅ አይቻልም።");
+        return false;
+      }
+
+      clearHoldTimer(cartelNo);
+      try {
+        await rpcCall("release_cartela", {
+          p_round_id: state.roundId,
+          p_cartela_no: cartelNo,
+          p_telegram_id: state.userId,
+        });
+      } catch (_) {}
+
+      state.lockedCartels.delete(cartelNo);
+      state.takenCartels.delete(cartelNo);
+      const uid = String(state.userId);
+      if (state.registeredPlayers.has(uid)) {
+        const set = state.registeredPlayers.get(uid);
+        set.delete(cartelNo);
+        if (set.size === 0) state.registeredPlayers.delete(uid);
+      }
+      if (state.stake > 0) {
+        state.mainWallet = Number(state.mainWallet || 0) + state.stake;
+      }
+      if (state.selectedCartel === cartelNo) {
+        const nextMine = state.lockedCartels.values().next().value;
+        state.selectedCartel = nextMine !== undefined ? nextMine : 1;
+      }
+
+      setLobbyStatus(
+        reason === "hold_expired"
+          ? `የ15s hold ስላለቀ ካርቴላ #${cartelNo} ተለቋል (ሌላ መውሰድ ይችላል)።`
+          : `ካርቴላ #${cartelNo} ተለቋል፤ ብር ተመልሷል — ሌላ መምረጥ ትችላለህ።`
+      );
+      renderAll();
+      return true;
+    }
+
     function enterLiveAutomatically(reasonText) {
       if (state.view !== "lobby" || state.autoLiveTriggered) return;
+      clearAllHoldTimers();
       state.autoLiveTriggered = true;
+      state.serverRoundStatus = "live";
       setLobbyStatus(reasonText || "ቆጠራው አልቋል — በራሱ LIVE ገብቷል።");
       switchView("live");
       if (!isSpectatorOnly()) {
@@ -881,12 +956,12 @@
       if (state.lockInFlight || cartelNo === null) return;
       if (state.lockedCartels.has(cartelNo)) {
         state.selectedCartel = cartelNo;
-        setLobbyStatus(`ካርቴላ #${cartelNo} ቀድሞ ተቆልፏል (መልቀቅ አይቻልም)።`);
+        setLobbyStatus(`ካርቴላ #${cartelNo} ተይዟል (${HOLD_SECONDS}s hold) — መልቀቅ ወይም መቀየር ትችላለህ።`);
         renderAll();
         return;
       }
       if (state.takenCartels.has(cartelNo)) {
-        setLobbyStatus(`ካርቴላ #${cartelNo} ተይዟል — ሌላ ሰውም ሆነ አንተ መልሰህ መውሰድ አትችልም።`);
+        setLobbyStatus(`ካርቴላ #${cartelNo} በሌላ ተጫዋች ተይዟል።`);
         return;
       }
       if (!hasBalanceForAdditionalCartel()) {
@@ -926,10 +1001,11 @@
         const uid = String(state.userId);
         if (!state.registeredPlayers.has(uid)) state.registeredPlayers.set(uid, new Set());
         state.registeredPlayers.get(uid).add(cartelNo);
+        scheduleHoldExpiry(cartelNo);
         setLobbyStatus(
           rpcMissing
-            ? `ካርቴላ #${cartelNo} ተቆልፏል (RPC 404 — local lock ተጠቅሟል)።`
-            : `ካርቴላ #${cartelNo} ተቆልፏል (ጠቅላላ ${state.lockedCartels.size} ካርቴላ)።`
+            ? `ካርቴላ #${cartelNo} ተይዟል (${HOLD_SECONDS}s hold — local fallback)።`
+            : `ካርቴላ #${cartelNo} ተይዟል (${HOLD_SECONDS}s hold, ጠቅላላ ${state.lockedCartels.size})።`
         );
         renderAll();
         if (!rpcMissing) syncWallet();
@@ -947,7 +1023,6 @@
         btn.className = "pick-cell";
         const isMine = state.lockedCartels.has(i);
         const isTakenByOther = state.takenCartels.has(i) && !isMine;
-        const isLockedAny = state.takenCartels.has(i) || isMine;
 
         btn.textContent = isTakenByOther ? `🔒${i}` : isMine ? `✓${i}` : i;
         if (isMine) btn.classList.add("mine");
@@ -959,9 +1034,9 @@
         }
         btn.addEventListener("click", () => {
           if (isTakenByOther) return;
-          if (isLockedAny) {
+          if (isMine) {
             state.selectedCartel = i;
-            setLobbyStatus(`ካርቴላ #${i} ተቆልፏል — እንደገና መልቀቅ ወይም ለሌላ መስጠት አይቻልም።`);
+            setLobbyStatus(`ካርቴላ #${i} ተመርጧል — ለመልቀቅ RELEASE ተጫን።`);
             renderAll();
             return;
           }
@@ -1078,7 +1153,6 @@
 
       state.selectedCartel = winningCartel;
       state.bingoShown = true;
-      state.winningCells = new Set(winLine.map(([r, c]) => `${r},${c}`));
       stopDraw();
 
       const players = Math.max(1, state.takenCartels.size, state.lockedCartels.size);
@@ -1167,7 +1241,10 @@
 
     function switchView(v) {
       state.view = v;
-      if (v === "live") state.autoLiveTriggered = true;
+      if (v === "live") {
+        clearAllHoldTimers();
+        state.autoLiveTriggered = true;
+      }
       document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
       document.getElementById("liveView").classList.toggle("hidden", v !== "live");
       updateSpectatorUI();
@@ -1177,6 +1254,7 @@
 
     function resetToLobby() {
       stopDraw();
+      clearAllHoldTimers();
       state.called = [];
       state.current = null;
       state.marks.clear();
@@ -1219,6 +1297,17 @@
         lockCartelByNumber(state.selectedCartel);
       } else {
         setLobbyStatus(`ካርቴላ በቀጥታ ስትነካ በራሱ ይቆለፋል (ጠቅላላ ${state.lockedCartels.size} ካርቴላ)።`);
+      }
+    });
+
+    document.getElementById("releaseCardBtn").addEventListener("click", () => {
+      const target = state.lockedCartels.has(state.selectedCartel)
+        ? state.selectedCartel
+        : state.lockedCartels.values().next().value;
+      if (target !== undefined) {
+        releaseCartelByNumber(target, "manual");
+      } else {
+        setLobbyStatus("የሚለቀቅ ካርቴላ የለም።");
       }
     });
 
