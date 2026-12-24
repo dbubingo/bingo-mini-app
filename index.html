@@ -696,9 +696,7 @@
         }
         state.serverRoundStatus = data.status || state.serverRoundStatus;
         if (data.status === "live" && state.view === "lobby") {
-          setLobbyStatus("ዙሩ በራሱ LIVE ሆኗል!");
-          switchView("live");
-          if (!isSpectatorOnly()) startDraw();
+          setLobbyStatus("ዙሩ LIVE ነው — ካርቴላ መርጠህ ← Live View ተጫን።");
         } else if (data.status === "waiting" && Number(data.players ?? 0) === 0 && state.view === "lobby") {
           state.countdown = START_COUNTDOWN;
           document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
