@@ -563,7 +563,8 @@
       winningCells: new Set(),
       serverRoundStatus: "waiting",
       autoStartInFlight: false,
-      lockInFlight: false
+      lockInFlight: false,
+      autoLiveTriggered: false
     };
 
     function hasBackend() {
@@ -684,29 +685,41 @@
       return data;
     }
 
+    function enterLiveAutomatically(reasonText) {
+      if (state.view !== "lobby" || state.autoLiveTriggered) return;
+      state.autoLiveTriggered = true;
+      setLobbyStatus(reasonText || "ቆጠራው አልቋል — በራሱ LIVE ገብቷል።");
+      switchView("live");
+      if (!isSpectatorOnly()) {
+        state.autoOn = true;
+        const autoSwitch = document.getElementById("autoSwitch");
+        if (autoSwitch) autoSwitch.checked = true;
+        startDraw();
+      }
+    }
+
     async function syncAutoStartRound() {
       if (!hasBackend() || state.autoStartInFlight) return;
       state.autoStartInFlight = true;
       try {
         const data = await rpcCall("auto_start_round_if_due", { p_round_id: DB_ROUND_UUID });
         if (!data) return;
-        if (typeof data.seconds_left === "number" && state.view === "lobby") {
-          state.countdown = Math.max(0, Number(data.seconds_left));
-          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-        }
         state.serverRoundStatus = data.status || state.serverRoundStatus;
-        if (data.status === "live" && state.view === "lobby") {
-          setLobbyStatus("ዙሩ LIVE ነው — ካርቴላ መርጠህ ← Live View ተጫን።");
-        } else if (data.status === "waiting" && Number(data.players ?? 0) === 0 && state.view === "lobby") {
-          state.countdown = START_COUNTDOWN;
-          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-          setLobbyStatus("ተጫዋች ስለሌለ 30s እንደገና ይቆጥራል።");
+
+        if (state.view === "lobby") {
+          if (typeof data.seconds_left === "number" && data.seconds_left > 0 && state.countdown > 0) {
+            state.countdown = Math.min(state.countdown, Number(data.seconds_left));
+            document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+          }
+          if (data.status === "live" && state.countdown <= 0) {
+            enterLiveAutomatically("ዙሩ LIVE ሆኗል — በራሱ ጀምሯል።");
+          } else if (data.status === "waiting" && Number(data.players ?? 0) === 0) {
+            setLobbyStatus("ተጫዋች በመጠባበቅ ላይ — ካርቴላ መርጠህ ይዝ።");
+          }
         }
       } catch (e) {
         if (state.view === "lobby") {
-          state.countdown = START_COUNTDOWN;
-          document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-          setLobbyStatus("ካርቴላ መርጠህ ጨርስና ← Live View ተጫን።");
+          setLobbyStatus("ካርቴላ መርጠህ ጨርስና ቆጠራውን ጠብቅ ወይም ← Live View ተጫን።");
         }
       } finally {
         state.autoStartInFlight = false;
@@ -1138,6 +1151,7 @@
 
     function switchView(v) {
       state.view = v;
+      if (v === "live") state.autoLiveTriggered = true;
       document.getElementById("lobbyView").classList.toggle("hidden", v !== "lobby");
       document.getElementById("liveView").classList.toggle("hidden", v !== "live");
       updateSpectatorUI();
@@ -1158,10 +1172,12 @@
       state.bingoShown = false;
       state.serverRoundStatus = "waiting";
       state.countdown = START_COUNTDOWN;
+      state.autoLiveTriggered = false;
       setLobbyStatus("");
       document.getElementById("loadingLbl").classList.remove("hidden");
       document.getElementById("currentBall").classList.add("hidden");
       switchView("lobby");
+      state.autoLiveTriggered = false;
       renderAll();
       syncTakenCartelas();
       syncWallet();
@@ -1272,12 +1288,11 @@
       if (state.countdown > 0) {
         state.countdown = state.countdown - 1;
         document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
-        if (state.countdown === 0 && hasBackend()) {
-          syncAutoStartRound();
-        }
-      } else {
-        state.countdown = START_COUNTDOWN;
-        document.getElementById("lobbyTimer").textContent = `${state.countdown} s`;
+      }
+      if (state.countdown <= 0) {
+        document.getElementById("lobbyTimer").textContent = "0 s";
+        if (hasBackend()) syncAutoStartRound();
+        enterLiveAutomatically("30s አልቋል — በራሱ LIVE ገብቶ draw ጀምሯል።");
       }
     }, 1000);
 
