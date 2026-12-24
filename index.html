@@ -527,7 +527,7 @@
   <script>
     const SUPABASE_URL = "https://wqtqwfdmzbueaditivmx.supabase.co";
     const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_JWT_KEY_HERE";
-    const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/submit-deposit` : "";
+    const DEPOSIT_ENDPOINT = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/smart-service` : "";
     const COMMISSION_RATE = 0.15;
     const START_COUNTDOWN = 25;
     const CARTEL_COUNT = 200;
@@ -1213,14 +1213,20 @@
       const msg = document.getElementById("depMsg");
       if (!DEPOSIT_ENDPOINT) {
         msg.className = "msg err";
-        msg.textContent = "SUPABASE_URL ያስፈልጋል (Edge Function submit-deposit).";
+        msg.textContent = "SUPABASE_URL ያስፈልጋል (Edge Function smart-service).";
         return;
       }
       try {
+        const headers = { "Content-Type": "application/json" };
+        if (hasBackend()) {
+          headers.apikey = SUPABASE_ANON_KEY;
+          headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+        }
         const res = await fetch(DEPOSIT_ENDPOINT, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
+            action: "submit_deposit",
             telegram_id: document.getElementById("depTgId").value.trim(),
             amount: Number(document.getElementById("depAmount").value),
             tx_id: document.getElementById("depTxId").value.trim(),
